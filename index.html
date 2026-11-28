@@ -552,8 +552,9 @@
     }
 
     .game-count-badge {
-      min-width: 58px;
-      padding: 6px 10px;
+      width: 68px;
+      min-width: 68px;
+      padding: 6px 6px;
       border-radius: 14px;
       background: var(--card-2);
       border: 1px solid var(--border);
@@ -684,14 +685,21 @@
       align-items: stretch;
     }
 
+    .btn-game-1, .btn-game-2, .btn-game-3, .btn-game-4, .btn-game-5 {
+      min-height: 58px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
     .btn-game-1 {
       background: linear-gradient(135deg, #ff2e63, #ff6b35);
       color: #ffffff;
       border: 1px solid rgba(255, 133, 161, 0.55);
       box-shadow: 0 6px 18px rgba(255, 46, 99, 0.32);
       text-align: left;
-      padding: 15px 16px;
-      font-size: 0.98rem;
+      padding: 10px 14px;
+      font-size: 0.96rem;
       font-weight: 800;
       border-radius: 14px;
       cursor: pointer;
@@ -704,8 +712,8 @@
       border: 1px solid rgba(110, 231, 183, 0.6);
       box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3);
       text-align: left;
-      padding: 15px 16px;
-      font-size: 0.98rem;
+      padding: 10px 14px;
+      font-size: 0.96rem;
       font-weight: 800;
       border-radius: 14px;
       cursor: pointer;
@@ -851,8 +859,8 @@
       border: 1px solid rgba(244, 114, 182, 0.65);
       box-shadow: 0 6px 18px rgba(236, 72, 153, 0.34);
       text-align: left;
-      padding: 15px 16px;
-      font-size: 0.98rem;
+      padding: 10px 14px;
+      font-size: 0.96rem;
       font-weight: 800;
       border-radius: 14px;
       cursor: pointer;
@@ -1157,9 +1165,9 @@
       border: 1px solid rgba(254, 240, 138, 0.75);
       box-shadow: 0 6px 18px rgba(249, 115, 22, 0.32);
       text-align: left;
-      padding: 15px 16px;
-      font-size: 0.98rem;
-      font-weight: 900;
+      padding: 10px 14px;
+      font-size: 0.96rem;
+      font-weight: 800;
       border-radius: 14px;
       cursor: pointer;
       width: 100%;
@@ -1177,8 +1185,8 @@
       border: 1px solid rgba(147, 197, 253, 0.7);
       box-shadow: 0 6px 18px rgba(37, 99, 235, 0.32);
       text-align: left;
-      padding: 15px 16px;
-      font-size: 0.98rem;
+      padding: 10px 14px;
+      font-size: 0.96rem;
       font-weight: 800;
       border-radius: 14px;
       cursor: pointer;
@@ -1339,6 +1347,41 @@
       font-size: 0.94rem;
     }
 
+    .photo-lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 8, 14, 0.94);
+      backdrop-filter: blur(8px);
+      z-index: 80;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 12px;
+    }
+
+    .photo-lightbox-overlay.show {
+      display: flex;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .photo-lightbox-overlay img {
+      max-width: 100%;
+      max-height: 76dvh;
+      border-radius: 14px;
+      object-fit: contain;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    .photo-lightbox-meta {
+      text-align: center;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
     .mutual-avatar {
       width: 84px;
       height: 84px;
@@ -1373,7 +1416,7 @@
 
         <div style="display:flex; flex-direction:column; gap:12px;">
           <div class="game-row-split">
-            <button type="button" class="btn-game-1" id="btn-play-rounds" onclick="choosePlayerAndStartRounds()">1. Pintxito / Boda / Friendzone</button>
+            <button type="button" class="btn-game-1" id="btn-play-rounds" onclick="choosePlayerAndStartRounds()">1. Pintxo/Boda/Friends</button>
             <div style="display:flex; gap:6px; align-items:stretch;">
               <button type="button" class="btn-side-media btn-side-rank" id="btn-view-ranking" onclick="openRanking()" aria-label="Ranking" title="Ranking">
                 <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fef3c7' fill-opacity='0.22'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-size='36'%3E%F0%9F%8F%86%3C/text%3E%3C/svg%3E" alt="Ranking" class="media-icon-gif" />
@@ -1785,14 +1828,13 @@
         </div>
 
         <div class="card" style="background: var(--card-2); padding: 14px; margin-bottom: 12px;">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom: 10px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
             <div>
               <div style="font-weight: 800; font-size: 0.96rem;">2. A la barra..........</div>
               <div id="adm-g2-summary" class="manage-meta">0 peticiones · 0 apuntados</div>
             </div>
             <button type="button" class="btn btn-peticiones btn-side" style="padding: 10px 12px; font-size: 0.84rem;" onclick="openAdminChupitosScreen()">Ver quién con quién →</button>
           </div>
-          <button type="button" class="btn btn-danger" style="padding: 11px 14px; font-size: 0.9rem;" onclick="resetBarraFromAdmin()">🥃 Resetear A la barra de la fiesta</button>
         </div>
 
         <div class="card" style="background: var(--card-2); padding: 14px; margin-bottom: 14px;">
@@ -1887,10 +1929,6 @@
           </div>
 
           <div id="party-photo-composer-wrap" style="display:none;">
-            <div class="field" style="margin-bottom: 10px;">
-              <input type="text" id="party-photo-caption" maxlength="100" placeholder="Pie de foto opcional (ej. ¡En la barra!)" />
-            </div>
-
             <div id="party-photo-queue-info" class="manage-meta" style="display:none; margin-bottom: 8px; color: var(--accent-2); font-weight: 700;"></div>
 
             <div id="party-photo-preview-wrap" class="photo-preview-stage" style="display:none; margin-bottom: 10px;">
@@ -1959,6 +1997,13 @@
 
   <div id="brand-toast-banner" class="brand-toast">¡¡¡Para que tocas!!! 😜</div>
 
+  <!-- VISOR DE FOTO EN LA PROPIA APP (SIN SALIR A GOOGLE DRIVE) -->
+  <div id="photo-lightbox-modal" class="photo-lightbox-overlay" onclick="closePhotoLightbox()">
+    <img id="photo-lightbox-img" src="" alt="Foto de la fiesta" onclick="event.stopPropagation()" />
+    <div id="photo-lightbox-meta" class="photo-lightbox-meta" onclick="event.stopPropagation()"></div>
+    <button type="button" class="btn btn-secondary" style="max-width: 240px;" onclick="closePhotoLightbox()">✕ Cerrar foto</button>
+  </div>
+
   <!-- AVISO ESPECIAL DE SUPERMATCH MUTUO -->
   <div id="mutual-supermatch-modal" class="mutual-match-overlay" onclick="closeMutualSupermatchModal()">
     <div class="mutual-match-box" onclick="event.stopPropagation()">
@@ -1972,7 +2017,7 @@
   </div>
 
   <script>
-    const ADMIN_PIN = "280679";
+    const ADMIN_PIN = "2830";
     const TOTAL_ROUNDS = 5;
     const CYCLE_DURATION_MS = 30 * 60 * 1000;
     const STORAGE_KEY = "ranking_festa_gbm_v2";
@@ -2593,7 +2638,7 @@
       if (playBtn) {
         const subEl = playBtn.querySelector(".btn-countdown-sub");
         if (subEl && db.roundsOpen) {
-          subEl.textContent = `Siguiente reinicio en ${timerStr}`;
+          subEl.textContent = `nueva ronda en ${timerStr}`;
         }
       }
 
@@ -2707,8 +2752,8 @@
       if (!btn) return;
       btn.classList.remove(
         "btn-play-active", "btn-rank-active", "btn-state-disabled",
-        "btn-secondary", "btn-ok", "btn-game-1", "btn-game-2",
-        "btn-side-rank", "btn-side-pet", "btn-side-supermatch"
+        "btn-secondary", "btn-ok", "btn-game-1", "btn-game-2", "btn-game-3", "btn-game-4", "btn-game-5",
+        "btn-side-rank", "btn-side-pet", "btn-side-supermatch", "btn-side-fotos", "btn-side-chat"
       );
       btn.classList.add(activeClass);
     }
@@ -2761,22 +2806,22 @@
       if (playBtn) {
         if (!hasProfile) {
           playBtn.disabled = true;
-          playBtn.innerHTML = `1. Pintxito / Boda / Friendzone<span class="btn-countdown-sub">Crea un perfil para jugar</span>`;
+          playBtn.innerHTML = `1. Pintxo/Boda/Friends<span class="btn-countdown-sub">Crea un perfil para jugar</span>`;
         } else if (!db.roundsOpen) {
           playBtn.disabled = true;
-          playBtn.innerHTML = `1. Pintxito / Boda / Friendzone<span class="btn-countdown-sub">Desactivada por admin</span>`;
+          playBtn.innerHTML = `1. Pintxo/Boda/Friends<span class="btn-countdown-sub">Desactivada por admin</span>`;
         } else if (!optedInG1) {
           playBtn.disabled = true;
-          playBtn.innerHTML = `1. Pintxito / Boda / Friendzone<span class="btn-countdown-sub">Activa el tick en tu perfil · Reinicio en ${timerStr}</span>`;
+          playBtn.innerHTML = `1. Pintxo/Boda/Friends<span class="btn-countdown-sub">Sin tick · nueva ronda en ${timerStr}</span>`;
         } else if (waitingCycle) {
           playBtn.disabled = true;
-          playBtn.innerHTML = `1. Pintxito / Boda / Friendzone<span class="btn-countdown-sub">Esperando al próximo reinicio (${timerStr})</span>`;
+          playBtn.innerHTML = `1. Pintxo/Boda/Friends<span class="btn-countdown-sub">nueva ronda en ${timerStr}</span>`;
         } else if (alreadyPlayed) {
           playBtn.disabled = true;
-          playBtn.innerHTML = `1. Pintxito / Boda / Friendzone (jugado)<span class="btn-countdown-sub">Siguiente ronda en ${timerStr}</span>`;
+          playBtn.innerHTML = `1. Pintxo/Boda/Friends (jugado)<span class="btn-countdown-sub">nueva ronda en ${timerStr}</span>`;
         } else {
           playBtn.disabled = false;
-          playBtn.innerHTML = `1. Pintxito / Boda / Friendzone<span class="btn-countdown-sub">Siguiente reinicio en ${timerStr}</span>`;
+          playBtn.innerHTML = `1. Pintxo/Boda/Friends<span class="btn-countdown-sub">nueva ronda en ${timerStr}</span>`;
         }
         setButtonStateClass(playBtn, canPlayGame1 ? "btn-game-1" : "btn-state-disabled");
       }
@@ -2839,6 +2884,30 @@
       if (smRecBtn) {
         smRecBtn.disabled = !canSmRec;
         setButtonStateClass(smRecBtn, canSmRec ? "btn-side-supermatch" : "btn-state-disabled");
+      }
+
+      const fotosBtn = document.getElementById("btn-open-fotos");
+      const quickCamBtn = document.getElementById("btn-quick-cam-fotos");
+      const chatBtn = document.getElementById("btn-open-terra-chat");
+      const quickChatBtn = document.getElementById("btn-quick-chat-bottom");
+
+      if (fotosBtn) {
+        fotosBtn.disabled = !hasProfile;
+        fotosBtn.textContent = hasProfile ? "4. FOTOS" : "4. FOTOS (crea perfil)";
+        setButtonStateClass(fotosBtn, hasProfile ? "btn-game-4" : "btn-state-disabled");
+      }
+      if (quickCamBtn) {
+        quickCamBtn.disabled = !hasProfile;
+        setButtonStateClass(quickCamBtn, hasProfile ? "btn-side-fotos" : "btn-state-disabled");
+      }
+      if (chatBtn) {
+        chatBtn.disabled = !hasProfile;
+        chatBtn.textContent = hasProfile ? "5. CHAT de TERRA" : "5. CHAT de TERRA (crea perfil)";
+        setButtonStateClass(chatBtn, hasProfile ? "btn-game-5" : "btn-state-disabled");
+      }
+      if (quickChatBtn) {
+        quickChatBtn.disabled = !hasProfile;
+        setButtonStateClass(quickChatBtn, hasProfile ? "btn-side-chat" : "btn-state-disabled");
       }
 
       if (!hasProfile) {
@@ -4574,8 +4643,7 @@
     function resetPartyPhotoComposerUI() {
       pendingPartyPhotosQueue = [];
       const composer = document.getElementById("party-photo-composer-wrap");
-      const captionInput = document.getElementById("party-photo-caption");
-      const wrap = document.getElementById("party-photo-preview-wrap");
+            const wrap = document.getElementById("party-photo-preview-wrap");
       const img = document.getElementById("party-photo-preview-img");
       const info = document.getElementById("party-photo-queue-info");
       const btn = document.getElementById("btn-upload-party-photo");
@@ -4584,8 +4652,7 @@
 
       if (camInput) camInput.value = "";
       if (galInput) galInput.value = "";
-      if (captionInput) captionInput.value = "";
-      if (img) img.src = "";
+            if (img) img.src = "";
       if (wrap) wrap.style.display = "none";
       if (info) {
         info.style.display = "none";
@@ -4645,10 +4712,9 @@
       if (!pendingPartyPhotosQueue || pendingPartyPhotosQueue.length === 0) return;
 
       const actor = getActiveProfile();
-      const captionInput = document.getElementById("party-photo-caption");
       const statusEl = document.getElementById("party-photo-status");
       const btn = document.getElementById("btn-upload-party-photo");
-      const caption = captionInput ? captionInput.value.trim() : "";
+      const caption = "";
 
       if (btn) btn.disabled = true;
       let uploadedCount = 0;
@@ -4764,20 +4830,40 @@
 
       listEl.innerHTML = `
         <div class="party-gallery-grid">
-          ${photos.map(p => `
+          ${photos.map((p, idx) => `
             <div class="party-photo-card">
-              <a href="${escapeHtml(p.viewUrl || p.imageUrl)}" target="_blank" rel="noopener noreferrer">
-                <img src="${escapeHtml(p.imageUrl)}" data-fallbacks="${escapeHtml(JSON.stringify(p.fallbackUrls || []))}" data-fb-idx="0" onerror="handleGalleryImgError(this)" alt="${escapeHtml(p.caption || p.author)}" loading="lazy" />
-              </a>
+              <img src="${escapeHtml(p.imageUrl)}" data-fallbacks="${escapeHtml(JSON.stringify(p.fallbackUrls || []))}" data-fb-idx="0" onerror="handleGalleryImgError(this)" onclick="openPhotoLightbox(${idx})" alt="${escapeHtml(p.author || "Foto")}" loading="lazy" />
               <div class="party-photo-meta">
                 <div class="party-photo-author">📸 ${escapeHtml(p.author || "Invitado")}</div>
-                ${p.caption ? `<div class="party-photo-caption">${escapeHtml(p.caption)}</div>` : ""}
                 <div class="party-photo-time">${p.createdAt ? escapeHtml(p.createdAt) : "Google Drive"}</div>
               </div>
             </div>
           `).join("")}
         </div>
       `;
+    }
+
+    function openPhotoLightbox(idx) {
+      const photos = deduplicatePartyPhotos(sortPartyPhotosNewestFirst(db.partyPhotos || []));
+      const p = photos[idx];
+      if (!p) return;
+      const modal = document.getElementById("photo-lightbox-modal");
+      const img = document.getElementById("photo-lightbox-img");
+      const meta = document.getElementById("photo-lightbox-meta");
+      if (!modal || !img || !meta) return;
+
+      img.setAttribute("data-fallbacks", JSON.stringify(p.fallbackUrls || []));
+      img.setAttribute("data-fb-idx", "0");
+      img.src = p.imageUrl;
+      meta.textContent = `📸 ${p.author || "Invitado"}${p.createdAt ? " · " + p.createdAt : ""}`;
+      modal.classList.add("show");
+    }
+
+    function closePhotoLightbox() {
+      const modal = document.getElementById("photo-lightbox-modal");
+      const img = document.getElementById("photo-lightbox-img");
+      if (modal) modal.classList.remove("show");
+      if (img) img.src = "";
     }
 
     function handleGalleryImgError(imgEl) {
@@ -5416,20 +5502,6 @@
       renderAdminDashboard();
       refreshHomeStatus();
       alert("Supermatches reseteados.");
-    }
-
-    function resetBarraFromAdmin() {
-      ensureChupitoState();
-      if (!confirm("¿Resetear todas las peticiones de A la barra de la fiesta para que todos vuelvan a tener sus 2 peticiones disponibles?")) return;
-      db.chupitoRequests = [];
-      db.chupitoReadyIds = [];
-      saveDB();
-      if (document.getElementById("screen-admin-chupitos")?.classList.contains("active")) {
-        renderAdminChupitosList();
-      }
-      renderAdminDashboard();
-      refreshHomeStatus();
-      alert("A la barra reseteado.");
     }
 
     function openSupermatchMatchesScreen() {
