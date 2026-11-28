@@ -1347,6 +1347,41 @@
       font-size: 0.94rem;
     }
 
+    .photo-lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 8, 14, 0.94);
+      backdrop-filter: blur(8px);
+      z-index: 80;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 12px;
+    }
+
+    .photo-lightbox-overlay.show {
+      display: flex;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .photo-lightbox-overlay img {
+      max-width: 100%;
+      max-height: 76dvh;
+      border-radius: 14px;
+      object-fit: contain;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    .photo-lightbox-meta {
+      text-align: center;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
     .mutual-avatar {
       width: 84px;
       height: 84px;
@@ -1961,6 +1996,13 @@
   </main>
 
   <div id="brand-toast-banner" class="brand-toast">¡¡¡Para que tocas!!! 😜</div>
+
+  <!-- VISOR DE FOTO EN LA PROPIA APP (SIN SALIR A GOOGLE DRIVE) -->
+  <div id="photo-lightbox-modal" class="photo-lightbox-overlay" onclick="closePhotoLightbox()">
+    <img id="photo-lightbox-img" src="" alt="Foto de la fiesta" onclick="event.stopPropagation()" />
+    <div id="photo-lightbox-meta" class="photo-lightbox-meta" onclick="event.stopPropagation()"></div>
+    <button type="button" class="btn btn-secondary" style="max-width: 240px;" onclick="closePhotoLightbox()">✕ Cerrar foto</button>
+  </div>
 
   <!-- AVISO ESPECIAL DE SUPERMATCH MUTUO -->
   <div id="mutual-supermatch-modal" class="mutual-match-overlay" onclick="closeMutualSupermatchModal()">
@@ -4670,9 +4712,9 @@
       if (!pendingPartyPhotosQueue || pendingPartyPhotosQueue.length === 0) return;
 
       const actor = getActiveProfile();
-            const statusEl = document.getElementById("party-photo-status");
+      const statusEl = document.getElementById("party-photo-status");
       const btn = document.getElementById("btn-upload-party-photo");
-      const caption = captionInput ? captionInput.value.trim() : "";
+      const caption = "";
 
       if (btn) btn.disabled = true;
       let uploadedCount = 0;
@@ -4788,11 +4830,9 @@
 
       listEl.innerHTML = `
         <div class="party-gallery-grid">
-          ${photos.map(p => `
+          ${photos.map((p, idx) => `
             <div class="party-photo-card">
-              <a href="${escapeHtml(p.viewUrl || p.imageUrl)}" target="_blank" rel="noopener noreferrer">
-                <img src="${escapeHtml(p.imageUrl)}" data-fallbacks="${escapeHtml(JSON.stringify(p.fallbackUrls || []))}" data-fb-idx="0" onerror="handleGalleryImgError(this)" alt="${escapeHtml(p.caption || p.author)}" loading="lazy" />
-              </a>
+              <img src="${escapeHtml(p.imageUrl)}" data-fallbacks="${escapeHtml(JSON.stringify(p.fallbackUrls || []))}" data-fb-idx="0" onerror="handleGalleryImgError(this)" onclick="openPhotoLightbox(${idx})" alt="${escapeHtml(p.author || "Foto")}" loading="lazy" />
               <div class="party-photo-meta">
                 <div class="party-photo-author">📸 ${escapeHtml(p.author || "Invitado")}</div>
                 <div class="party-photo-time">${p.createdAt ? escapeHtml(p.createdAt) : "Google Drive"}</div>
@@ -4801,6 +4841,29 @@
           `).join("")}
         </div>
       `;
+    }
+
+    function openPhotoLightbox(idx) {
+      const photos = deduplicatePartyPhotos(sortPartyPhotosNewestFirst(db.partyPhotos || []));
+      const p = photos[idx];
+      if (!p) return;
+      const modal = document.getElementById("photo-lightbox-modal");
+      const img = document.getElementById("photo-lightbox-img");
+      const meta = document.getElementById("photo-lightbox-meta");
+      if (!modal || !img || !meta) return;
+
+      img.setAttribute("data-fallbacks", JSON.stringify(p.fallbackUrls || []));
+      img.setAttribute("data-fb-idx", "0");
+      img.src = p.imageUrl;
+      meta.textContent = `📸 ${p.author || "Invitado"}${p.createdAt ? " · " + p.createdAt : ""}`;
+      modal.classList.add("show");
+    }
+
+    function closePhotoLightbox() {
+      const modal = document.getElementById("photo-lightbox-modal");
+      const img = document.getElementById("photo-lightbox-img");
+      if (modal) modal.classList.remove("show");
+      if (img) img.src = "";
     }
 
     function handleGalleryImgError(imgEl) {
