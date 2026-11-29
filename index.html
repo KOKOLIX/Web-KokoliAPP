@@ -1828,13 +1828,14 @@
         </div>
 
         <div class="card" style="background: var(--card-2); padding: 14px; margin-bottom: 12px;">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom: 10px;">
             <div>
               <div style="font-weight: 800; font-size: 0.96rem;">2. A la barra..........</div>
               <div id="adm-g2-summary" class="manage-meta">0 peticiones · 0 apuntados</div>
             </div>
             <button type="button" class="btn btn-peticiones btn-side" style="padding: 10px 12px; font-size: 0.84rem;" onclick="openAdminChupitosScreen()">Ver quién con quién →</button>
           </div>
+          <button type="button" class="btn btn-danger" style="padding: 11px 14px; font-size: 0.9rem;" onclick="resetChupitosFromAdmin()">🥃 Resetear "A la barra" (devolver 2 opciones)</button>
         </div>
 
         <div class="card" style="background: var(--card-2); padding: 14px; margin-bottom: 14px;">
@@ -2017,7 +2018,7 @@
   </div>
 
   <script>
-    const ADMIN_PIN = "2830";
+    const ADMIN_PIN = "280679";
     const TOTAL_ROUNDS = 5;
     const CYCLE_DURATION_MS = 30 * 60 * 1000;
     const STORAGE_KEY = "ranking_festa_gbm_v2";
@@ -2161,6 +2162,14 @@
       if (document.getElementById("screen-admin-chupitos")?.classList.contains("active")) renderAdminChupitosList();
       if (document.getElementById("screen-admin-deleted")?.classList.contains("active")) renderAdminDeletedUsersList();
       if (document.getElementById("screen-admin-supermatches")?.classList.contains("active")) renderAdminSupermatchesList();
+      if (document.getElementById("screen-chupito")?.classList.contains("active")) {
+        renderChupitoScreen();
+        refreshChupitoResultAreaIfDeleted();
+      }
+      if (document.getElementById("screen-peticiones")?.classList.contains("active")) renderPeticionesView();
+      if (document.getElementById("screen-supermatch")?.classList.contains("active")) renderSupermatchMosaic();
+      if (document.getElementById("screen-supermatch-received")?.classList.contains("active")) openSupermatchReceivedScreen();
+      if (document.getElementById("screen-supermatch-matches")?.classList.contains("active")) openSupermatchMatchesScreen();
       if (document.getElementById("screen-fotos")?.classList.contains("active")) renderPartyGallery();
       if (document.getElementById("screen-terra-chat")?.classList.contains("active")) renderTerraChatMessages();
     }
@@ -3267,6 +3276,7 @@
       syncToCloud("user_delete", userId);
       syncToCloud("room_update");
       renderDeviceProfilesManager();
+      refreshChupitoResultAreaIfDeleted();
       refreshHomeStatus();
     }
 
@@ -4029,6 +4039,7 @@
       safePersistLocalDB(true);
       syncToCloud("user_delete", userId);
       syncToCloud("room_update");
+      refreshChupitoResultAreaIfDeleted();
       renderAdminDashboard();
       if (document.getElementById("screen-admin-users")?.classList.contains("active")) {
         renderAdminUsersList();
@@ -4219,8 +4230,12 @@
 
     const PARTY_DRIVE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz8gG7MPDsc2-Os6KnR1nGFl0KkEEgdTqWIsR9saz0gXGc6yJ4vHWJh1Wsqb2iQyKI6/exec";
     const MAX_TERRA_CHAT_MESSAGES = 150;
+    const MAX_PARTY_PHOTOS_IN_DB = 120;
+    const MAX_RAW_IMAGE_BYTES = 25 * 1024 * 1024;
+    const ALLOWED_IMAGE_MIME_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"]);
     let pendingPartyPhotosQueue = [];
     let lastTerraChatSentAt = 0;
+    let lastDriveGallerySyncAt = 0;
 
     function deduplicatePartyPhotos(list) {
       const out = [];
@@ -4383,15 +4398,17 @@
 
     function safePersistLocalDB(compactPhotosForStorage = true) {
       try {
-        safePersistLocalDB(true);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
         return true;
       } catch (err) {
         if (!compactPhotosForStorage) return false;
-        const driveOnlyOrTrimmed = (db.partyPhotos || []).filter(p => p && p.driveId);
+        const driveOnlyOrTrimmed = (db.partyPhotos || [])
+          .filter(p => p && p.driveId && !String(p.imageUrl || "").startsWith("data:"))
+          .slice(0, 60);
         const backupPhotos = db.partyPhotos;
         try {
-          db.partyPhotos = driveOnlyOrTrimmed.slice(0, 60);
-          safePersistLocalDB(true);
+          db.partyPhotos = driveOnlyOrTrimmed;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
           db.partyPhotos = backupPhotos;
           return true;
         } catch (err2) {
@@ -4442,6 +4459,9 @@
     async function syncPartyGalleryFromDrive(showFeedback = false) {
       ensurePartyMediaState();
       if (isSyncingDriveGallery) return;
+      const nowSync = Date.now();
+      if (!showFeedback && nowSync - lastDriveGallerySyncAt < 20000) return;
+      lastDriveGallerySyncAt = nowSync;
       isSyncingDriveGallery = true;
 
       const btn = document.getElementById("btn-sync-drive-gallery");
@@ -4545,7 +4565,7 @@
           return !matchedInDrive;
         });
 
-        db.partyPhotos = deduplicatePartyPhotos(sortPartyPhotosNewestFirst([...localOnlyPhotos, ...syncedList]));
+        db.partyPhotos = deduplicatePartyPhotos(sortPartyPhotosNewestFirst([...localOnlyPhotos, ...syncedList])).slice(0, MAX_PARTY_PHOTOS_IN_DB);
 
         const persistedLocally = safePersistLocalDB(true);
         syncToCloud("room_update");
@@ -4571,15 +4591,34 @@
         }
       }
     }
+    function isValidPartyImageFile(file) {
+      if (!file) return { ok: false, reason: "Archivo vacío." };
+      const mime = String(file.type || "").toLowerCase();
+      const name = String(file.name || "").toLowerCase();
+      const extOk = /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(name);
+      if ((mime && !mime.startsWith("image/")) || (!mime && !extOk)) {
+        return { ok: false, reason: `El archivo "${file.name || "seleccionado"}" no es una imagen válida (solo fotos JPG, PNG o WebP).` };
+      }
+      if (file.size > MAX_RAW_IMAGE_BYTES) {
+        return { ok: false, reason: `La imagen "${file.name || ""}" pesa demasiado (máximo 25 MB).` };
+      }
+      return { ok: true };
+    }
+
     function compressPartyImageFile(file) {
       return new Promise((resolve, reject) => {
+        const check = isValidPartyImageFile(file);
+        if (!check.ok) {
+          reject(new Error(check.reason));
+          return;
+        }
         const reader = new FileReader();
         reader.onerror = () => reject(new Error("No se pudo leer el archivo."));
         reader.onload = ev => {
           const img = new Image();
-          img.onerror = () => reject(new Error("Formato de imagen no válido."));
+          img.onerror = () => reject(new Error("No se pudo procesar la imagen. Si es formato HEIC de iPhone, haz captura o usa JPG/PNG."));
           img.onload = () => {
-            const maxDim = 1920;
+            const maxDim = 1280;
             let w = img.width;
             let h = img.height;
             if (w > h && w > maxDim) {
@@ -4596,7 +4635,12 @@
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = "high";
             ctx.drawImage(img, 0, 0, w, h);
-            const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+            let quality = 0.78;
+            let dataUrl = canvas.toDataURL("image/jpeg", quality);
+            if (dataUrl.length > 750000) {
+              quality = 0.65;
+              dataUrl = canvas.toDataURL("image/jpeg", quality);
+            }
             const base64Only = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
             resolve({
               previewUrl: dataUrl,
@@ -4623,16 +4667,28 @@
 
       try {
         const processed = [];
-        for (const f of files.slice(0, 10)) {
-          const item = await compressPartyImageFile(f);
-          processed.push(item);
+        const skippedErrors = [];
+        for (const f of files.slice(0, 5)) {
+          try {
+            const item = await compressPartyImageFile(f);
+            processed.push(item);
+          } catch (fileErr) {
+            skippedErrors.push(fileErr && fileErr.message ? fileErr.message : "Archivo no compatible");
+          }
+        }
+        if (processed.length === 0) {
+          throw new Error(skippedErrors[0] || "Ningún archivo era una imagen válida.");
         }
         pendingPartyPhotosQueue = processed;
         updatePartyPhotoUploadUI();
         if (statusEl) {
-          statusEl.textContent = `${processed.length === 1 ? "Foto lista" : processed.length + " fotos listas"} para subir a tu carpeta de Google Drive.`;
+          const extraWarn = skippedErrors.length > 0 ? ` (${skippedErrors.length} archivo(s) descartado(s) por no ser imagen válida).` : "";
+          const limitWarn = files.length > 5 ? " (máximo 5 fotos por tanda)." : "";
+          statusEl.textContent = `${processed.length === 1 ? "Foto lista" : processed.length + " fotos listas"} para subir a Google Drive.${extraWarn}${limitWarn}`;
         }
       } catch (err) {
+        pendingPartyPhotosQueue = [];
+        updatePartyPhotoUploadUI();
         if (statusEl) {
           statusEl.style.display = "block";
           statusEl.textContent = "Error al preparar la foto: " + (err && err.message ? err.message : "inténtalo de nuevo");
@@ -4768,7 +4824,7 @@
             createdAt: nowDate.toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })
           };
 
-          db.partyPhotos = sortPartyPhotosNewestFirst([photoRecord, ...(db.partyPhotos || [])]);
+          db.partyPhotos = deduplicatePartyPhotos(sortPartyPhotosNewestFirst([photoRecord, ...(db.partyPhotos || [])])).slice(0, MAX_PARTY_PHOTOS_IN_DB);
           uploadedCount++;
           safePersistLocalDB(true);
           syncToCloud("room_update");
@@ -5086,6 +5142,7 @@
       db.chupitoRequests.push(req);
       saveDB();
 
+      resultArea.dataset.drawnTargetId = picked.id;
       const newCount = getOutgoingRequestsCount(actor.id);
       resultArea.innerHTML = `
         <div class="matched-card">
@@ -5098,6 +5155,40 @@
 
       renderChupitoScreen();
       refreshHomeStatus();
+    }
+
+    function refreshChupitoResultAreaIfDeleted() {
+      const resultArea = document.getElementById("chupito-result-area");
+      if (!resultArea) return;
+      const drawnId = resultArea.dataset.drawnTargetId || "";
+      if (!drawnId) return;
+      const stillExists = db.users.some(u => u.id === drawnId);
+      const actor = getActiveProfile();
+      const reqStillExists = actor && (db.chupitoRequests || []).some(r => r.fromId === actor.id && r.toId === drawnId);
+      if (!stillExists || !reqStillExists) {
+        delete resultArea.dataset.drawnTargetId;
+        resultArea.innerHTML = `<div class="notice" style="margin-top:12px;">La persona que te había tocado ha borrado su perfil o se ha reseteado la ronda. ¡Has recuperado esa oportunidad!</div>`;
+      }
+    }
+
+    function resetChupitosFromAdmin() {
+      ensureChupitoState();
+      if (!confirm("¿Resetear todas las peticiones de «2. A la barra» para borrar las anteriores y devolver 2 oportunidades nuevas a cada participante?")) return;
+      db.chupitoRequests = [];
+      db.chupitoReadyIds = [];
+      const resultArea = document.getElementById("chupito-result-area");
+      if (resultArea) {
+        delete resultArea.dataset.drawnTargetId;
+        resultArea.innerHTML = "";
+      }
+      safePersistLocalDB(true);
+      syncToCloud("room_update");
+      renderAdminDashboard();
+      if (document.getElementById("screen-admin-chupitos")?.classList.contains("active")) {
+        renderAdminChupitosList();
+      }
+      refreshHomeStatus();
+      alert("«2. A la barra» reseteado. Todos vuelven a tener 2 oportunidades.");
     }
 
     function openPeticionesScreen() {
