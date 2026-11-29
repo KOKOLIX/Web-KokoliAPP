@@ -1655,13 +1655,13 @@
     <section id="screen-chupito" class="screen">
       <div class="card">
         <h2>🥃 A la barra..........</h2>
-        <p style="margin-bottom: 14px;">¿Te apuntas a tomar algo en la fiesta con alguien al azar?</p>
+        <p style="margin-bottom: 14px;">Elige de la lista de perfiles activos a quién quieres invitar a tomar algo en la barra. El destinatario podrá aceptar tu invitación.</p>
 
         <div id="chupito-quota-badge" class="notice" style="margin-bottom: 12px;"></div>
 
         <div id="chupito-pool-summary" style="font-size: 0.82rem; color: var(--muted); margin-bottom: 12px;"></div>
 
-        <button type="button" class="btn btn-primary" id="btn-draw-chupito" onclick="drawRandomChupito()">🎲 Elegir al azar</button>
+        <div id="chupito-candidates-list"></div>
 
         <div id="chupito-result-area"></div>
       </div>
@@ -2863,9 +2863,11 @@
       if (petBadge) {
         if (hasProfile) {
           ensureChupitoState();
-          const incomingCount = (db.chupitoRequests || []).filter(r => r.toId === activeProfile.id).length;
-          if (incomingCount > 0) {
-            petBadge.textContent = String(incomingCount);
+          const incomingList = (db.chupitoRequests || []).filter(r => r.toId === activeProfile.id);
+          const pendingIncoming = incomingList.filter(r => r.status !== "accepted").length;
+          const badgeCount = pendingIncoming > 0 ? pendingIncoming : incomingList.length;
+          if (badgeCount > 0) {
+            petBadge.textContent = String(badgeCount);
             petBadge.style.display = "flex";
           } else {
             petBadge.style.display = "none";
@@ -3774,6 +3776,7 @@
       const finishedCount = g1Users.filter(u => u.finishedRounds).length;
       const stats = calcNonRepeatingStats();
       const reqCount = (db.chupitoRequests || []).length;
+      const acceptedReqCount = (db.chupitoRequests || []).filter(r => r.status === "accepted").length;
       const readyCount = getBarraSignedUpUsers().length;
       const smSignedCount = getSupermatchSignedUpUsers().length;
       const smCount = (db.supermatches || []).length;
@@ -3790,7 +3793,7 @@
       if (cDel) cDel.textContent = String(deletedCount);
 
       document.getElementById("adm-g1-progress").textContent = `Han respondido: ${finishedCount}/${g1Users.length} apuntados`;
-      document.getElementById("adm-g2-summary").textContent = `${reqCount} ${reqCount === 1 ? "petición" : "peticiones"} · ${readyCount} apuntados`;
+      document.getElementById("adm-g2-summary").textContent = `${reqCount} ${reqCount === 1 ? "petición" : "peticiones"} (${acceptedReqCount} aceptadas) · ${readyCount} apuntados`;
       const g3Sum = document.getElementById("adm-g3-summary");
       if (g3Sum) g3Sum.textContent = `${smCount} ${smCount === 1 ? "supermatch enviado" : "supermatches enviados"} · ${smSignedCount} apuntados`;
       const mediaSum = document.getElementById("adm-media-summary");
@@ -4015,16 +4018,17 @@
         const target = getUserById(r.toId);
         const senderName = sender ? sender.name : "Participante";
         const targetName = target ? target.name : "Participante";
+        const isAccepted = r.status === "accepted";
         return `
           <div class="manage-item" style="margin-bottom: 6px;">
             <div style="display:flex; align-items:center; gap:8px; min-width:0;">
               ${sender?.photo ? `<img src="${sender.photo}" class="rank-avatar" alt="${escapeHtml(senderName)}" />` : ""}
               <div style="min-width:0;">
                 <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(senderName)} → ${escapeHtml(targetName)}</div>
-                <div class="manage-meta">${r.createdAt ? `Hora: ${escapeHtml(r.createdAt)}` : "Petición registrada"}</div>
+                <div class="manage-meta">${r.createdAt ? `Enviada: ${escapeHtml(r.createdAt)}` : "Petición registrada"}${isAccepted && r.acceptedAt ? ` · Aceptada: ${escapeHtml(r.acceptedAt)}` : ""}</div>
               </div>
             </div>
-            <span class="picker-badge done">Barra</span>
+            <span class="picker-badge ${isAccepted ? "done" : ""}">${isAccepted ? "✅ Aceptada" : "⏳ Pendiente"}</span>
           </div>
         `;
       }).join("");
@@ -4218,7 +4222,9 @@
           id: r.id,
           fromId: r.fromId,
           toId: r.toId,
-          createdAt: r.createdAt || ""
+          status: r.status === "accepted" ? "accepted" : "pending",
+          createdAt: r.createdAt || "",
+          acceptedAt: r.acceptedAt || ""
         }));
     }
 
@@ -5067,7 +5073,11 @@
         return;
       }
 
-      document.getElementById("chupito-result-area").innerHTML = "";
+      const resultArea = document.getElementById("chupito-result-area");
+      if (resultArea) {
+        delete resultArea.dataset.drawnTargetId;
+        resultArea.innerHTML = "";
+      }
       renderChupitoScreen();
       showScreen("screen-chupito");
     }
@@ -5079,82 +5089,135 @@
 
       const quotaBadge = document.getElementById("chupito-quota-badge");
       const poolSummary = document.getElementById("chupito-pool-summary");
-      const drawBtn = document.getElementById("btn-draw-chupito");
+      const listEl = document.getElementById("chupito-candidates-list");
 
-      const sentCount = getOutgoingRequestsCount(actor.id);
+      const outgoing = db.chupitoRequests.filter(r => r.fromId === actor.id);
+      const sentCount = outgoing.length;
       const remaining = Math.max(0, MAX_CHUPITO_REQUESTS - sentCount);
+      const sentByTargetId = new Map(outgoing.map(r => [r.toId, r]));
 
       if (remaining === 0) {
-        quotaBadge.textContent = `Ojo: solo tienes dos opciones (${formatQuotaCounter(sentCount)} usadas). Ya has agotado tus 2 peticiones.`;
+        quotaBadge.textContent = `Ojo: solo tienes dos opciones (${formatQuotaCounter(sentCount)} usadas). Ya has enviado tus 2 invitaciones.`;
       } else {
         quotaBadge.textContent = `Ojo: solo tienes dos opciones · Usadas: ${formatQuotaCounter(sentCount)} (te ${remaining === 1 ? "queda 1" : "quedan 2"}).`;
       }
 
       const readyOthers = getBarraSignedUpUsers().filter(u => u.id !== actor.id);
-      poolSummary.textContent = `Apuntados a A la barra disponibles para sortear: ${readyOthers.length} ${readyOthers.length === 1 ? "persona" : "personas"}.`;
+      poolSummary.textContent = `Perfiles activos apuntados a A la barra: ${readyOthers.length} ${readyOthers.length === 1 ? "persona" : "personas"}.`;
 
-      drawBtn.disabled = remaining === 0 || readyOthers.length === 0;
-      if (remaining === 0) {
-        drawBtn.textContent = "Límite alcanzado (2/2 peticiones)";
-      } else if (readyOthers.length === 0) {
-        drawBtn.textContent = "Aún no hay nadie más apuntado";
-      } else {
-        drawBtn.textContent = `🎲 Elegir al azar (${formatQuotaCounter(sentCount)})`;
+      if (!listEl) return;
+      if (readyOthers.length === 0) {
+        listEl.innerHTML = `<div class="notice">No hay otros participantes apuntados a A la barra en este momento.</div>`;
+        return;
       }
+
+      listEl.innerHTML = readyOthers.map(person => {
+        const existingReq = sentByTargetId.get(person.id);
+        const incomingFromPerson = db.chupitoRequests.find(r => r.fromId === person.id && r.toId === actor.id);
+        let rightControl = "";
+
+        if (existingReq) {
+          const isAccepted = existingReq.status === "accepted";
+          rightControl = isAccepted
+            ? `<span class="picker-badge done">✅ Aceptada</span>`
+            : `<span class="picker-badge">⏳ Pendiente</span>`;
+        } else if (incomingFromPerson) {
+          const isAccepted = incomingFromPerson.status === "accepted";
+          rightControl = isAccepted
+            ? `<span class="picker-badge done">✅ Aceptada</span>`
+            : `<button type="button" class="btn btn-ok" style="width:auto; padding:8px 12px; font-size:0.82rem;" onclick="acceptChupitoInvitation('${incomingFromPerson.id}')">✅ Aceptar</button>`;
+        } else if (remaining === 0) {
+          rightControl = `<button type="button" class="btn btn-state-disabled" style="width:auto; padding:8px 11px; font-size:0.8rem;" disabled>Sin opciones</button>`;
+        } else {
+          rightControl = `<button type="button" class="btn btn-primary" style="width:auto; padding:8px 12px; font-size:0.82rem;" onclick="sendChupitoInvitationTo('${person.id}')">🥃 Invitar</button>`;
+        }
+
+        return `
+          <div class="manage-item" style="margin-bottom: 8px;">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+              <img src="${person.photo}" class="rank-avatar" alt="${escapeHtml(person.name)}" />
+              <div style="min-width:0;">
+                <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(person.name)}</div>
+                <div class="manage-meta">${genderLabel(person.gender)} · Le va: ${prefLabel(person.pref)}</div>
+              </div>
+            </div>
+            <div style="flex-shrink:0;">${rightControl}</div>
+          </div>
+        `;
+      }).join("");
     }
 
-    function drawRandomChupito() {
+    function sendChupitoInvitationTo(targetId) {
       ensureChupitoState();
       const actor = getActiveProfile();
+      const target = getUserById(targetId);
       const resultArea = document.getElementById("chupito-result-area");
-      if (!actor || !actor.optInBarra) return;
+      if (!actor || !actor.optInBarra || !target || !target.optInBarra || actor.id === target.id) return;
 
       const sentCount = getOutgoingRequestsCount(actor.id);
       if (sentCount >= MAX_CHUPITO_REQUESTS) {
-        alert(`Ojo: solo tienes dos opciones (${formatQuotaCounter(sentCount)}). No puedes emitir más peticiones.`);
+        alert(`Ojo: solo tienes dos opciones (${formatQuotaCounter(sentCount)}). No puedes enviar más invitaciones.`);
         renderChupitoScreen();
         return;
       }
 
-      const alreadyRequestedIds = new Set(
-        db.chupitoRequests.filter(r => r.fromId === actor.id).map(r => r.toId)
-      );
-
-      const candidates = getBarraSignedUpUsers()
-        .filter(u => u.id !== actor.id && !alreadyRequestedIds.has(u.id));
-
-      if (candidates.length === 0) {
-        const anyOther = getBarraSignedUpUsers().filter(u => u.id !== actor.id).length;
-        resultArea.innerHTML = anyOther > 0
-          ? `<div class="notice" style="margin-top:12px;">Ya le has pedido tomar algo a todas las personas apuntadas disponibles.</div>`
-          : `<div class="notice" style="margin-top:12px;">No hay otros participantes apuntados a A la barra en este momento.</div>`;
+      if (db.chupitoRequests.some(r => r.fromId === actor.id && r.toId === target.id)) {
+        renderChupitoScreen();
         return;
       }
 
-      const picked = candidates[Math.floor(Math.random() * candidates.length)];
       const req = {
         id: "pet_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         fromId: actor.id,
-        toId: picked.id,
-        createdAt: new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })
+        toId: target.id,
+        status: "pending",
+        createdAt: new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }),
+        acceptedAt: ""
       };
 
       db.chupitoRequests.push(req);
       saveDB();
 
-      resultArea.dataset.drawnTargetId = picked.id;
-      const newCount = getOutgoingRequestsCount(actor.id);
-      resultArea.innerHTML = `
-        <div class="matched-card">
-          <div style="font-size: 0.85rem; font-weight: 800; color: var(--accent-2);">¡TE HA TOCADO PARA TOMAR ALGO!</div>
-          <img src="${picked.photo}" alt="${escapeHtml(picked.name)}" />
-          <div style="font-size: 1.2rem; font-weight: 800;">${escapeHtml(picked.name)}</div>
-          <div style="font-size: 0.84rem; color: var(--muted);">Petición registrada: <strong>${escapeHtml(actor.name)} → ${escapeHtml(picked.name)}</strong> · Opciones usadas: <strong>${formatQuotaCounter(newCount)}</strong></div>
-        </div>
-      `;
+      if (resultArea) {
+        resultArea.dataset.drawnTargetId = target.id;
+        const newCount = getOutgoingRequestsCount(actor.id);
+        resultArea.innerHTML = `
+          <div class="matched-card">
+            <div style="font-size: 0.85rem; font-weight: 800; color: var(--accent-2);">📩 INVITACIÓN ENVIADA</div>
+            <img src="${target.photo}" alt="${escapeHtml(target.name)}" />
+            <div style="font-size: 1.15rem; font-weight: 800;">${escapeHtml(target.name)}</div>
+            <div style="font-size: 0.84rem; color: var(--muted);">Has invitado a <strong>${escapeHtml(target.name)}</strong> a tomar algo. Cuando acepte en sus peticiones aparecerá como <strong>Aceptada</strong> en ambos perfiles · Opciones usadas: <strong>${formatQuotaCounter(newCount)}</strong></div>
+          </div>
+        `;
+      }
 
       renderChupitoScreen();
       refreshHomeStatus();
+    }
+
+    function acceptChupitoInvitation(requestId) {
+      ensureChupitoState();
+      const actor = getActiveProfile();
+      if (!actor) return;
+
+      const req = (db.chupitoRequests || []).find(r => r.id === requestId && r.toId === actor.id);
+      if (!req) return;
+      if (req.status === "accepted") return;
+
+      req.status = "accepted";
+      req.acceptedAt = new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+      saveDB();
+
+      const sender = getUserById(req.fromId);
+      const senderName = sender ? sender.name : "tu invitado";
+      if (document.getElementById("screen-peticiones")?.classList.contains("active")) {
+        renderPeticionesView();
+      }
+      if (document.getElementById("screen-chupito")?.classList.contains("active")) {
+        renderChupitoScreen();
+      }
+      refreshHomeStatus();
+      alert(`🍻 ¡Invitación aceptada! Ya figura como aceptada tanto para ${senderName} como para ${actor.name}.`);
     }
 
     function refreshChupitoResultAreaIfDeleted() {
@@ -5167,7 +5230,7 @@
       const reqStillExists = actor && (db.chupitoRequests || []).some(r => r.fromId === actor.id && r.toId === drawnId);
       if (!stillExists || !reqStillExists) {
         delete resultArea.dataset.drawnTargetId;
-        resultArea.innerHTML = `<div class="notice" style="margin-top:12px;">La persona que te había tocado ha borrado su perfil o se ha reseteado la ronda. ¡Has recuperado esa oportunidad!</div>`;
+        resultArea.innerHTML = `<div class="notice" style="margin-top:12px;">Esa persona ha borrado su perfil o se ha reseteado la ronda. ¡Has recuperado esa oportunidad!</div>`;
       }
     }
 
@@ -5218,7 +5281,8 @@
       const inEl = document.getElementById("pet-incoming-list");
 
       const used = outgoing.length;
-      quotaEl.textContent = `Ojo: solo tienes dos opciones · Peticiones emitidas: ${formatQuotaCounter(used)} · Recibidas: ${incoming.length}`;
+      const pendingIn = incoming.filter(r => r.status !== "accepted").length;
+      quotaEl.textContent = `Ojo: solo tienes dos opciones · Emitidas: ${formatQuotaCounter(used)} · Recibidas: ${incoming.length}${pendingIn > 0 ? ` (${pendingIn} por aceptar)` : ""}`;
 
       if (outgoing.length === 0) {
         outEl.innerHTML = "<p>Aún no has emitido ninguna petición de chupito.</p>";
@@ -5227,6 +5291,7 @@
           const target = getUserById(r.toId);
           const targetName = target ? target.name : "Participante";
           const targetPhoto = target ? target.photo : "";
+          const isAccepted = r.status === "accepted";
           return `
             <div class="pet-card">
               <div style="display:flex; align-items:center; gap:10px; min-width:0;">
@@ -5234,10 +5299,10 @@
                 <div style="min-width:0;">
                   <span class="pet-dir-out">Mía → Otro (${idx + 1}/${MAX_CHUPITO_REQUESTS})</span>
                   <div style="font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(actor.name)} → ${escapeHtml(targetName)}</div>
-                  <div class="manage-meta">${r.createdAt ? `Hora: ${escapeHtml(r.createdAt)}` : "Petición enviada"}</div>
+                  <div class="manage-meta">${r.createdAt ? `Enviada: ${escapeHtml(r.createdAt)}` : "Petición enviada"}${isAccepted && r.acceptedAt ? ` · Aceptada: ${escapeHtml(r.acceptedAt)}` : ""}</div>
                 </div>
               </div>
-              <span class="picker-badge done">Enviada</span>
+              <span class="picker-badge ${isAccepted ? "done" : ""}">${isAccepted ? "✅ Aceptada" : "⏳ Pendiente"}</span>
             </div>
           `;
         }).join("");
@@ -5250,6 +5315,7 @@
           const sender = getUserById(r.fromId);
           const senderName = sender ? sender.name : "Participante";
           const senderPhoto = sender ? sender.photo : "";
+          const isAccepted = r.status === "accepted";
           return `
             <div class="pet-card">
               <div style="display:flex; align-items:center; gap:10px; min-width:0;">
@@ -5257,10 +5323,14 @@
                 <div style="min-width:0;">
                   <span class="pet-dir-in">Otro → Mía</span>
                   <div style="font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(senderName)} → ${escapeHtml(actor.name)}</div>
-                  <div class="manage-meta">${r.createdAt ? `Hora: ${escapeHtml(r.createdAt)}` : "Petición recibida"}</div>
+                  <div class="manage-meta">${r.createdAt ? `Recibida: ${escapeHtml(r.createdAt)}` : "Petición recibida"}${isAccepted && r.acceptedAt ? ` · Aceptada: ${escapeHtml(r.acceptedAt)}` : ""}</div>
                 </div>
               </div>
-              <span class="picker-badge">Te han pedido</span>
+              <div style="flex-shrink:0;">
+                ${isAccepted
+                  ? `<span class="picker-badge done">✅ Aceptada</span>`
+                  : `<button type="button" class="btn btn-ok" style="width:auto; padding:8px 12px; font-size:0.82rem;" onclick="acceptChupitoInvitation('${r.id}')">✅ Aceptar</button>`}
+              </div>
             </div>
           `;
         }).join("");
