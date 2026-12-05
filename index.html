@@ -1769,7 +1769,7 @@
     <section id="screen-peticiones" class="screen">
       <div class="card">
         <h2>📩 Peticiones de chupito</h2>
-        <p style="margin-bottom: 12px;">Solo puedes emitir hasta <strong>2 peticiones</strong> por persona. Aquí ves tus envíos y las peticiones que te han llegado.</p>
+        <p style="margin-bottom: 12px;">Solo puedes emitir hasta <strong>5 peticiones</strong> por persona. Aquí ves tus envíos y las peticiones que te han llegado.</p>
 
         <div id="pet-quota-summary" class="notice" style="margin-bottom: 14px;"></div>
 
@@ -1797,7 +1797,7 @@
         </div>
 
         <div class="supermatch-rule-note">
-          ⚡ <strong>¿Qué significa Supermatch?</strong> Marca a quién te parece especialmente atractivo/a esta noche. Tienes máximo <strong>2 Supermatches</strong> y, una vez puestos, no se pueden quitar.
+          ⚡ <strong>¿Qué significa Supermatch?</strong> Marca a quién te parece especialmente atractivo/a esta noche. Tienes máximo <strong>5 Supermatches</strong> y, una vez puestos, no se pueden quitar.
         </div>
 
         <div id="supermatch-deck-stage" class="supermatch-deck-stage">
@@ -1929,7 +1929,7 @@
             </div>
             <button type="button" class="btn btn-peticiones btn-side" style="padding: 10px 12px; font-size: 0.84rem;" onclick="openAdminChupitosScreen()">Ver quién con quién →</button>
           </div>
-          <button type="button" class="btn btn-danger" style="padding: 11px 14px; font-size: 0.9rem;" onclick="resetChupitosFromAdmin()">🥃 Resetear "A la barra" (devolver 2 opciones)</button>
+          <button type="button" class="btn btn-danger" style="padding: 11px 14px; font-size: 0.9rem;" onclick="resetChupitosFromAdmin()">🥃 Resetear "A la barra" (devolver 5 opciones)</button>
         </div>
 
         <div class="card" style="background: var(--card-2); padding: 14px; margin-bottom: 14px;">
@@ -2108,8 +2108,8 @@
     <div id="photo-lightbox-meta" class="photo-lightbox-meta" onclick="event.stopPropagation()"></div>
     <div class="lightbox-nav-bar" onclick="event.stopPropagation()">
       <button type="button" class="btn btn-secondary" id="btn-lb-prev" style="padding:10px 12px; font-size:0.88rem;" onclick="navigatePhotoLightbox(-1)">← Anterior</button>
-      <button type="button" class="btn btn-secondary" style="padding:10px 12px; font-size:0.88rem;" onclick="closePhotoLightbox()">✕ Cerrar</button>
       <button type="button" class="btn btn-secondary" id="btn-lb-next" style="padding:10px 12px; font-size:0.88rem;" onclick="navigatePhotoLightbox(1)">Siguiente →</button>
+      <button type="button" class="btn btn-secondary" style="padding:10px 12px; font-size:0.88rem;" onclick="closePhotoLightbox()">✕ Cerrar</button>
     </div>
   </div>
 
@@ -4311,7 +4311,7 @@
     }
 
     // ========= OPCIÓN 2: A LA BARRA.......... =========
-    const MAX_CHUPITO_REQUESTS = 2;
+    const MAX_CHUPITO_REQUESTS = 5;
 
     function normalizeChupitoReadyArray(raw) {
       if (!raw) return [];
@@ -5311,9 +5311,9 @@
       const sentByTargetId = new Map(outgoing.map(r => [r.toId, r]));
 
       if (remaining === 0) {
-        quotaBadge.textContent = `Ojo: solo tienes dos opciones (${formatQuotaCounter(sentCount)} usadas). Ya has enviado tus 2 invitaciones.`;
+        quotaBadge.textContent = `Ojo: solo tienes cinco opciones (${formatQuotaCounter(sentCount)} usadas). Ya has enviado tus 5 invitaciones.`;
       } else {
-        quotaBadge.textContent = `Ojo: solo tienes dos opciones · Usadas: ${formatQuotaCounter(sentCount)} (te ${remaining === 1 ? "queda 1" : "quedan 2"}).`;
+        quotaBadge.textContent = `Ojo: solo tienes cinco opciones · Usadas: ${formatQuotaCounter(sentCount)} (te ${remaining === 1 ? "queda 1" : `quedan ${remaining}`}).`;
       }
 
       const readyOthers = getBarraSignedUpUsers().filter(u => u.id !== actor.id);
@@ -5370,7 +5370,7 @@
 
       const sentCount = getOutgoingRequestsCount(actor.id);
       if (sentCount >= MAX_CHUPITO_REQUESTS) {
-        alert(`Ojo: solo tienes dos opciones (${formatQuotaCounter(sentCount)}). No puedes enviar más invitaciones.`);
+        alert(`Ojo: solo tienes cinco opciones (${formatQuotaCounter(sentCount)}). No puedes enviar más invitaciones.`);
         renderChupitoScreen();
         return;
       }
@@ -5450,7 +5450,7 @@
 
     function resetChupitosFromAdmin() {
       ensureChupitoState();
-      if (!confirm("¿Resetear todas las peticiones de «2. A la barra» para borrar las anteriores y devolver 2 oportunidades nuevas a cada participante?")) return;
+      if (!confirm("¿Resetear todas las peticiones de «2. A la barra» para borrar las anteriores y devolver 5 oportunidades nuevas a cada participante?")) return;
       db.chupitoRequests = [];
       db.chupitoReadyIds = [];
       const resultArea = document.getElementById("chupito-result-area");
@@ -5465,7 +5465,7 @@
         renderAdminChupitosList();
       }
       refreshHomeStatus();
-      alert("«2. A la barra» reseteado. Todos vuelven a tener 2 oportunidades.");
+      alert("«2. A la barra» reseteado. Todos vuelven a tener 5 oportunidades.");
     }
 
     function openPeticionesScreen() {
@@ -5496,7 +5496,7 @@
 
       const used = outgoing.length;
       const pendingIn = incoming.filter(r => r.status !== "accepted").length;
-      quotaEl.textContent = `Ojo: solo tienes dos opciones · Emitidas: ${formatQuotaCounter(used)} · Recibidas: ${incoming.length}${pendingIn > 0 ? ` (${pendingIn} por aceptar)` : ""}`;
+      quotaEl.textContent = `Ojo: solo tienes cinco opciones · Emitidas: ${formatQuotaCounter(used)} · Recibidas: ${incoming.length}${pendingIn > 0 ? ` (${pendingIn} por aceptar)` : ""}`;
 
       if (outgoing.length === 0) {
         outEl.innerHTML = "<p>Aún no has emitido ninguna petición de chupito.</p>";
@@ -5523,13 +5523,16 @@
       }
 
       if (incoming.length === 0) {
-        inEl.innerHTML = "<p>Nadie te ha enviado una petición de chupito todavía.</p>";
+        inEl.innerHTML = "<p>Todavía nadie te ha enviado una petición de chupito.</p>";
       } else {
         inEl.innerHTML = incoming.map(r => {
           const sender = getUserById(r.fromId);
           const senderName = sender ? sender.name : "Participante";
           const senderPhoto = sender ? sender.photo : "";
           const isAccepted = r.status === "accepted";
+          const rightAction = isAccepted
+            ? `<span class="picker-badge done">✅ Aceptada</span>`
+            : `<button type="button" class="btn btn-ok" style="width:auto; padding:8px 12px; font-size:0.82rem;" onclick="acceptChupitoInvitation('${r.id}')">✅ Aceptar</button>`;
           return `
             <div class="pet-card">
               <div style="display:flex; align-items:center; gap:10px; min-width:0;">
@@ -5537,14 +5540,10 @@
                 <div style="min-width:0;">
                   <span class="pet-dir-in">Otro → Mía</span>
                   <div style="font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(senderName)} → ${escapeHtml(actor.name)}</div>
-                  <div class="manage-meta">${r.createdAt ? `Recibida: ${escapeHtml(r.createdAt)}` : "Petición recibida"}${isAccepted && r.acceptedAt ? ` · Aceptada: ${escapeHtml(r.acceptedAt)}` : ""}</div>
+                  <div class="manage-meta">${r.createdAt ? `Recibida: ${escapeHtml(r.createdAt)}` : "Invitación recibida"}${isAccepted && r.acceptedAt ? ` · Aceptada: ${escapeHtml(r.acceptedAt)}` : ""}</div>
                 </div>
               </div>
-              <div style="flex-shrink:0;">
-                ${isAccepted
-                  ? `<span class="picker-badge done">✅ Aceptada</span>`
-                  : `<button type="button" class="btn btn-ok" style="width:auto; padding:8px 12px; font-size:0.82rem;" onclick="acceptChupitoInvitation('${r.id}')">✅ Aceptar</button>`}
-              </div>
+              <div style="flex-shrink:0;">${rightAction}</div>
             </div>
           `;
         }).join("");
@@ -5552,10 +5551,10 @@
     }
 
     // ========= JUEGO 3: SUPERMATCH =========
-    const SUPERMATCH_PER_PAGE = 4;
-    const MAX_SUPERMATCHES = 2;
-    let supermatchPageIndex = 0;
-    let supermatchZoomedUserId = null;
+    const MAX_SUPERMATCHES = 5;
+    let supermatchCandidateIds = [];
+    let supermatchSheetIndex = 0;
+    let supermatchSelectedCandidateId = null;
     let smTouchStartX = 0;
     let smTouchStartY = 0;
 
@@ -5563,9 +5562,9 @@
       if (!raw) return [];
       const list = Array.isArray(raw) ? raw : Object.values(raw);
       return list
-        .filter(m => m && m.id && m.fromId && m.toId)
+        .filter(m => m && m.fromId && m.toId)
         .map(m => ({
-          id: m.id,
+          id: m.id || ("sm_" + m.fromId + "_" + m.toId),
           fromId: m.fromId,
           toId: m.toId,
           createdAt: m.createdAt || ""
@@ -5576,148 +5575,55 @@
       if (!Array.isArray(db.supermatches)) db.supermatches = [];
     }
 
-    function getSupermatchCandidates(actorId) {
-      return db.users.filter(u => u.id !== actorId && Boolean(u.optInSupermatch));
-    }
-
-    function getOutgoingSupermatchesCount(userId) {
+    function getMySentSupermatches(userId) {
       ensureSupermatchState();
-      return db.supermatches.filter(m => m.fromId === userId).length;
+      return db.supermatches.filter(m => m.fromId === userId);
     }
 
-    function getReceivedSupermatchesForUser(userId) {
-      ensureSupermatchState();
-      return db.supermatches.filter(m => m.toId === userId);
-    }
-
-    function hasAlreadySupermatched(fromId, toId) {
+    function hasSentSupermatch(fromId, toId) {
       ensureSupermatchState();
       return db.supermatches.some(m => m.fromId === fromId && m.toId === toId);
     }
 
-    function isMutualSupermatch(userAId, userBId) {
-      return hasAlreadySupermatched(userAId, userBId) && hasAlreadySupermatched(userBId, userAId);
+    function isMutualSupermatch(userA, userB) {
+      return hasSentSupermatch(userA, userB) && hasSentSupermatch(userB, userA);
     }
 
-    function showMutualSupermatchModal(actor, target) {
-      const modal = document.getElementById("mutual-supermatch-modal");
-      const textEl = document.getElementById("mutual-supermatch-text");
-      const avEl = document.getElementById("mutual-supermatch-avatars");
-      if (!modal || !textEl || !avEl) return;
-
-      textEl.innerHTML = `<strong>${escapeHtml(actor.name)}</strong> y <strong>${escapeHtml(target.name)}</strong> os habéis dado Supermatch mutuamente.`;
-      avEl.innerHTML = `
-        <img src="${actor.photo}" class="mutual-avatar" alt="${escapeHtml(actor.name)}" />
-        <span style="font-size: 1.5rem; font-weight: 900; color: #f472b6;">⚡</span>
-        <img src="${target.photo}" class="mutual-avatar" alt="${escapeHtml(target.name)}" />
-      `;
-      modal.classList.add("show");
-    }
-
-    function closeMutualSupermatchModal() {
-      const modal = document.getElementById("mutual-supermatch-modal");
-      if (modal) modal.classList.remove("show");
+    function getSupermatchCandidatesFor(actor) {
+      if (!actor) return [];
+      const optInSet = new Set(getSupermatchSignedUpUsers().map(u => u.id));
+      const compat = getCompatiblePool(actor).filter(u => optInSet.has(u.id));
+      if (compat.length > 0) return compat;
+      return db.users.filter(u => u.id !== actor.id && optInSet.has(u.id));
     }
 
     function openSupermatchScreen() {
       ensureSupermatchState();
       if (!ensureDeviceProfileOrAlert("entrar en Supermatch")) return;
-      const active = getActiveProfile();
-      if (!active || !active.optInSupermatch) {
+      const actor = getActiveProfile();
+      if (!actor || !actor.optInSupermatch) {
         alert("Marca la opción de «3. Supermatch» en tu perfil para poder jugar a este modo.");
         refreshHomeStatus();
         return;
       }
 
-      supermatchPageIndex = 0;
-      document.getElementById("supermatch-feedback").style.display = "none";
+      const pool = getSupermatchCandidatesFor(actor);
+      supermatchCandidateIds = [...pool].sort(() => Math.random() - 0.5).map(u => u.id);
+      supermatchSheetIndex = 0;
+      supermatchSelectedCandidateId = null;
+      const fb = document.getElementById("supermatch-feedback");
+      if (fb) fb.style.display = "none";
+      bindSupermatchSwipeOnce();
       renderSupermatchMosaic();
-      bindSupermatchSwipeEvents();
       showScreen("screen-supermatch");
     }
 
-    function renderSupermatchMosaic() {
-      ensureSupermatchState();
-      const actor = getActiveProfile();
-      const grid = document.getElementById("supermatch-grid-4");
-      const counterEl = document.getElementById("supermatch-page-counter");
-      const prevBtn = document.getElementById("btn-sm-prev");
-      const nextBtn = document.getElementById("btn-sm-next");
-
-      if (!actor) {
-        counterEl.textContent = "0/0";
-        grid.innerHTML = "<p>No hay perfiles disponibles.</p>";
-        if (prevBtn) prevBtn.disabled = true;
-        if (nextBtn) nextBtn.disabled = true;
-        return;
-      }
-
-      const pool = getSupermatchCandidates(actor.id);
-      const totalSheets = Math.max(1, Math.ceil(pool.length / SUPERMATCH_PER_PAGE));
-      if (supermatchPageIndex < 0) supermatchPageIndex = 0;
-      if (supermatchPageIndex >= totalSheets) supermatchPageIndex = totalSheets - 1;
-
-      counterEl.textContent = `${supermatchPageIndex + 1}/${totalSheets}`;
-
-      const start = supermatchPageIndex * SUPERMATCH_PER_PAGE;
-      const slice = pool.slice(start, start + SUPERMATCH_PER_PAGE);
-
-      if (slice.length === 0) {
-        grid.innerHTML = "<p style='grid-column: 1 / -1;'>No hay otros perfiles apuntados a Supermatch todavía.</p>";
-      } else {
-        grid.innerHTML = slice.map(person => {
-          const sent = hasAlreadySupermatched(actor.id, person.id);
-          return `
-            <div class="supermatch-tile" onclick="openSupermatchDetail('${person.id}')">
-              <img src="${person.photo}" alt="${escapeHtml(person.name)}" />
-              <div class="supermatch-name-overlay">${escapeHtml(person.name)}${sent ? " ⚡" : ""}</div>
-            </div>
-          `;
-        }).join("");
-      }
-
-      if (prevBtn) prevBtn.disabled = supermatchPageIndex <= 0;
-      if (nextBtn) nextBtn.disabled = supermatchPageIndex >= totalSheets - 1;
+    function backToSupermatchMosaic() {
+      renderSupermatchMosaic();
+      showScreen("screen-supermatch");
     }
 
-    function animateAndChangeSheet(direction) {
-      const stage = document.getElementById("supermatch-deck-stage");
-      const actor = getActiveProfile();
-      if (!actor) return;
-      const pool = getSupermatchCandidates(actor.id);
-      const totalSheets = Math.max(1, Math.ceil(pool.length / SUPERMATCH_PER_PAGE));
-      const nextIdx = supermatchPageIndex + direction;
-      if (nextIdx < 0 || nextIdx >= totalSheets) return;
-
-      if (stage) {
-        stage.style.transform = `translateX(${direction > 0 ? "-26px" : "26px"})`;
-        stage.style.opacity = "0.45";
-      }
-      setTimeout(() => {
-        supermatchPageIndex = nextIdx;
-        renderSupermatchMosaic();
-        if (stage) {
-          stage.style.transition = "none";
-          stage.style.transform = `translateX(${direction > 0 ? "26px" : "-26px"})`;
-          stage.style.opacity = "0.45";
-          requestAnimationFrame(() => {
-            stage.style.transition = "transform 0.22s ease, opacity 0.22s ease";
-            stage.style.transform = "translateX(0)";
-            stage.style.opacity = "1";
-          });
-        }
-      }, 110);
-    }
-
-    function prevSupermatchSheet() {
-      animateAndChangeSheet(-1);
-    }
-
-    function nextSupermatchSheet() {
-      animateAndChangeSheet(1);
-    }
-
-    function bindSupermatchSwipeEvents() {
+    function bindSupermatchSwipeOnce() {
       const stage = document.getElementById("supermatch-deck-stage");
       if (!stage || stage.dataset.swipeBound === "1") return;
       stage.dataset.swipeBound = "1";
@@ -5732,204 +5638,279 @@
         if (!e.changedTouches || e.changedTouches.length !== 1) return;
         const dx = e.changedTouches[0].clientX - smTouchStartX;
         const dy = e.changedTouches[0].clientY - smTouchStartY;
-        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-          if (dx < 0) {
-            nextSupermatchSheet();
-          } else {
-            prevSupermatchSheet();
-          }
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          if (dx < 0) nextSupermatchSheet();
+          else prevSupermatchSheet();
         }
       }, { passive: true });
     }
 
-    function openSupermatchDetail(targetId) {
-      const person = getUserById(targetId);
+    function getSupermatchOrderedUsers() {
       const actor = getActiveProfile();
-      if (!person || !actor) return;
-      supermatchZoomedUserId = targetId;
+      const validIds = supermatchCandidateIds.filter(id => db.users.some(u => u.id === id && (!actor || u.id !== actor.id)));
+      return validIds.map(id => getUserById(id)).filter(Boolean);
+    }
 
-      const already = hasAlreadySupermatched(actor.id, person.id);
-      const mutual = already && isMutualSupermatch(actor.id, person.id);
-      const usedCount = getOutgoingSupermatchesCount(actor.id);
-      const limitReached = usedCount >= MAX_SUPERMATCHES;
+    function renderSupermatchMosaic() {
+      ensureSupermatchState();
+      const actor = getActiveProfile();
+      const gridEl = document.getElementById("supermatch-grid-4");
+      const counterEl = document.getElementById("supermatch-page-counter");
+      const prevBtn = document.getElementById("btn-sm-prev");
+      const nextBtn = document.getElementById("btn-sm-next");
+      if (!gridEl || !counterEl) return;
 
-      let actionButtonHtml = "";
-      if (already) {
-        actionButtonHtml = `
-          ${mutual ? `<div class="notice" style="width:100%;">⚡🔥 ¡Es un Supermatch mutuo!</div>` : ""}
-          <button type="button" class="btn btn-supermatch-cta" disabled>⚡ Supermatch puesto (no se puede quitar)</button>
+      const list = getSupermatchOrderedUsers();
+      const totalSheets = Math.max(1, Math.ceil(list.length / 4));
+      if (supermatchSheetIndex >= totalSheets) supermatchSheetIndex = totalSheets - 1;
+      if (supermatchSheetIndex < 0) supermatchSheetIndex = 0;
+
+      counterEl.textContent = list.length === 0 ? "0/0" : `${supermatchSheetIndex + 1}/${totalSheets}`;
+      if (prevBtn) prevBtn.disabled = supermatchSheetIndex <= 0 || list.length <= 4;
+      if (nextBtn) nextBtn.disabled = supermatchSheetIndex >= totalSheets - 1 || list.length <= 4;
+
+      if (list.length === 0) {
+        gridEl.innerHTML = `<div style="grid-column: 1 / -1; padding: 14px; text-align:center; color: var(--muted);">Aún no hay otros perfiles inscritos para mostrar aquí.</div>`;
+        return;
+      }
+
+      const start = supermatchSheetIndex * 4;
+      const slice = list.slice(start, start + 4);
+
+      gridEl.innerHTML = slice.map(u => {
+        const already = actor ? hasSentSupermatch(actor.id, u.id) : false;
+        const mutual = actor ? isMutualSupermatch(actor.id, u.id) : false;
+        const badgePrefix = mutual ? "🔥 " : (already ? "⚡ " : "");
+        return `
+          <div class="supermatch-tile" onclick="openSupermatchDetail('${u.id}')">
+            <img src="${u.photo}" alt="${escapeHtml(u.name)}" />
+            <div class="supermatch-name-overlay">${badgePrefix}${escapeHtml(u.name)}</div>
+          </div>
         `;
-      } else if (limitReached) {
-        actionButtonHtml = `
-          <button type="button" class="btn btn-state-disabled" disabled>Ya usaste tus ${MAX_SUPERMATCHES}/${MAX_SUPERMATCHES} Supermatches</button>
-        `;
+      }).join("");
+    }
+
+    function nextSupermatchSheet() {
+      const list = getSupermatchOrderedUsers();
+      const totalSheets = Math.max(1, Math.ceil(list.length / 4));
+      if (supermatchSheetIndex < totalSheets - 1) {
+        supermatchSheetIndex++;
+        renderSupermatchMosaic();
+      }
+    }
+
+    function prevSupermatchSheet() {
+      if (supermatchSheetIndex > 0) {
+        supermatchSheetIndex--;
+        renderSupermatchMosaic();
+      }
+    }
+
+    function openSupermatchDetail(candidateId) {
+      ensureSupermatchState();
+      const actor = getActiveProfile();
+      const target = getUserById(candidateId);
+      if (!actor || !target) return;
+
+      supermatchSelectedCandidateId = target.id;
+      const titleEl = document.getElementById("sm-detail-title");
+      const bodyEl = document.getElementById("sm-detail-body");
+      if (titleEl) titleEl.textContent = target.name;
+
+      const mySent = getMySentSupermatches(actor.id);
+      const alreadySent = hasSentSupermatch(actor.id, target.id);
+      const mutual = isMutualSupermatch(actor.id, target.id);
+      const remaining = Math.max(0, MAX_SUPERMATCHES - mySent.length);
+
+      let actionHtml = "";
+      if (mutual) {
+        actionHtml = `<div class="notice" style="width:100%;">🔥 <strong>¡SUPERMATCH MUTUO!</strong> Tú y ${escapeHtml(target.name)} os habéis dado Supermatch.</div>`;
+      } else if (alreadySent) {
+        actionHtml = `<button type="button" class="btn btn-state-disabled" disabled>⚡ Ya le diste Supermatch (bloqueado)</button>`;
+      } else if (remaining <= 0) {
+        actionHtml = `<button type="button" class="btn btn-state-disabled" disabled>Ya usaste tus ${MAX_SUPERMATCHES}/${MAX_SUPERMATCHES} Supermatches</button>`;
       } else {
-        actionButtonHtml = `
-          <button type="button" class="btn btn-supermatch-cta" onclick="triggerSupermatch('${person.id}')">⚡ Supermatch (${usedCount}/${MAX_SUPERMATCHES})</button>
+        actionHtml = `<button type="button" class="btn btn-supermatch-cta" onclick="sendSupermatch('${target.id}')">⚡ Supermatch (${remaining} ${remaining === 1 ? "disponible" : "disponibles"})</button>`;
+      }
+
+      if (bodyEl) {
+        bodyEl.innerHTML = `
+          <div class="supermatch-zoom-img-wrap">
+            <img src="${target.photo}" alt="${escapeHtml(target.name)}" />
+            <div class="supermatch-name-overlay" style="font-size:1.1rem;">${escapeHtml(target.name)}</div>
+          </div>
+          <div class="manage-meta">${genderLabel(target.gender)} · Le va: ${prefLabel(target.pref)}</div>
+          ${actionHtml}
         `;
       }
 
-      document.getElementById("sm-detail-title").textContent = person.name;
-      document.getElementById("sm-detail-body").innerHTML = `
-        <div class="supermatch-zoom-img-wrap">
-          <img src="${person.photo}" alt="${escapeHtml(person.name)}" />
-          <div class="supermatch-name-overlay" style="font-size:1.1rem; padding:24px 12px 12px;">${escapeHtml(person.name)}</div>
-        </div>
-        <div style="font-size:0.86rem; color:var(--muted);">${genderLabel(person.gender)} · Le va: ${prefLabel(person.pref)}</div>
-        <div style="font-size:0.82rem; color:#e9d5ff;">⚡ Dar Supermatch indica quién te parece especialmente atractivo/a esta noche. Tienes máximo ${MAX_SUPERMATCHES} y, una vez puestos, no se pueden quitar.</div>
-        ${actionButtonHtml}
-        <button type="button" class="btn btn-secondary" onclick="backToSupermatchMosaic()">← Volver al mosaico</button>
-      `;
       showScreen("screen-supermatch-detail");
     }
 
-    function triggerSupermatch(targetId) {
+    function sendSupermatch(targetId) {
       ensureSupermatchState();
       const actor = getActiveProfile();
       const target = getUserById(targetId);
       if (!actor || !target || actor.id === target.id) return;
 
-      if (hasAlreadySupermatched(actor.id, target.id)) return;
-
-      const usedCount = getOutgoingSupermatchesCount(actor.id);
-      if (usedCount >= MAX_SUPERMATCHES) {
-        alert(`Solo puedes dar hasta ${MAX_SUPERMATCHES} Supermatches y ya has usado los ${MAX_SUPERMATCHES}.`);
+      if (hasSentSupermatch(actor.id, target.id)) {
+        openSupermatchDetail(target.id);
         return;
       }
 
-      db.supermatches.push({
-        id: "sm_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      const mySent = getMySentSupermatches(actor.id);
+      if (mySent.length >= MAX_SUPERMATCHES) {
+        alert(`Ya has gastado tus ${MAX_SUPERMATCHES} Supermatches disponibles.`);
+        openSupermatchDetail(target.id);
+        return;
+      }
+
+      const record = {
+        id: "sm_" + actor.id + "_" + target.id,
         fromId: actor.id,
         toId: target.id,
         createdAt: new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })
-      });
+      };
+
+      db.supermatches.push(record);
       saveDB();
 
-      const nowUsed = getOutgoingSupermatchesCount(actor.id);
       const mutual = isMutualSupermatch(actor.id, target.id);
       const fb = document.getElementById("supermatch-feedback");
       if (fb) {
-        fb.textContent = mutual
-          ? `⚡🔥 ¡SUPERMATCH MUTUO con ${target.name}! (${nowUsed}/${MAX_SUPERMATCHES} usados)`
-          : `⚡ ¡Supermatch enviado a ${target.name}! (${nowUsed}/${MAX_SUPERMATCHES} usados · Atractivo/a esta noche para ti)`;
         fb.style.display = "block";
+        fb.textContent = mutual
+          ? `🔥 ¡SUPERMATCH MUTUO con ${target.name}!`
+          : `⚡ ¡Has enviado Supermatch a ${target.name}! (${mySent.length + 1}/${MAX_SUPERMATCHES} usados)`;
       }
+
       renderSupermatchMosaic();
       showScreen("screen-supermatch");
+
       if (mutual) {
         showMutualSupermatchModal(actor, target);
       }
     }
 
-    function backToSupermatchMosaic() {
-      supermatchZoomedUserId = null;
-      renderSupermatchMosaic();
-      showScreen("screen-supermatch");
+    function showMutualSupermatchModal(actor, target) {
+      const modal = document.getElementById("mutual-supermatch-modal");
+      const textEl = document.getElementById("mutual-supermatch-text");
+      const avatarsEl = document.getElementById("mutual-supermatch-avatars");
+      if (!modal || !textEl || !avatarsEl) return;
+
+      textEl.innerHTML = `<strong>${escapeHtml(actor.name)}</strong> y <strong>${escapeHtml(target.name)}</strong> os habéis marcado como Supermatch mutuamente.`;
+      avatarsEl.innerHTML = `
+        <img src="${actor.photo}" class="mutual-avatar" alt="${escapeHtml(actor.name)}" />
+        <span style="font-size:1.8rem;">⚡</span>
+        <img src="${target.photo}" class="mutual-avatar" alt="${escapeHtml(target.name)}" />
+      `;
+      modal.classList.add("show");
+    }
+
+    function closeMutualSupermatchModal() {
+      const modal = document.getElementById("mutual-supermatch-modal");
+      if (modal) modal.classList.remove("show");
     }
 
     function openSupermatchReceivedScreen() {
       ensureSupermatchState();
-      if (!ensureDeviceProfileOrAlert("ver quién te ha dado Supermatch")) return;
-      const active = getActiveProfile();
-      if (!active || !hasActiveProfileReceivedSupermatch()) {
-        alert("Aún nadie le ha dado Supermatch al perfil activo.");
+      if (!ensureDeviceProfileOrAlert("ver quién te dio Supermatch")) return;
+      const actor = getActiveProfile();
+      if (!actor || !hasActiveProfileReceivedSupermatch()) {
+        alert("Todavía nadie ha dado Supermatch al perfil activo.");
         refreshHomeStatus();
         return;
       }
 
+      const received = db.supermatches.filter(m => m.toId === actor.id);
       const subEl = document.getElementById("sm-received-sub");
       const listEl = document.getElementById("sm-received-list");
-      const incoming = getReceivedSupermatchesForUser(active.id);
-
-      const entries = incoming
-        .map(m => ({ sender: getUserById(m.fromId), createdAt: m.createdAt || "" }))
-        .filter(item => item.sender);
-
       if (subEl) {
-        subEl.textContent = `${active.name} ha recibido ${entries.length} ${entries.length === 1 ? "Supermatch" : "Supermatches"}:`;
+        subEl.textContent = `Para ${actor.name}: ${received.length} ${received.length === 1 ? "persona te ha dado" : "personas te han dado"} Supermatch.`;
       }
 
-      if (entries.length === 0) {
-        listEl.innerHTML = "<p>Aún nadie te ha dado Supermatch.</p>";
-      } else {
-        listEl.innerHTML = entries.map(item => `
-          <div class="supermatch-list-item">
-            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-              <img src="${item.sender.photo}" class="rank-avatar" alt="${escapeHtml(item.sender.name)}" />
-              <div style="min-width:0;">
-                <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">⚡ ${escapeHtml(item.sender.name)}</div>
-                <div class="manage-meta">Para ${escapeHtml(active.name)}${item.createdAt ? ` · ${escapeHtml(item.createdAt)}` : ""}</div>
+      if (listEl) {
+        listEl.innerHTML = received.map(m => {
+          const sender = getUserById(m.fromId);
+          const name = sender ? sender.name : "Participante";
+          const photo = sender ? sender.photo : "";
+          const mutual = isMutualSupermatch(actor.id, m.fromId);
+          return `
+            <div class="supermatch-list-item">
+              <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                ${photo ? `<img src="${photo}" class="rank-avatar" alt="${escapeHtml(name)}" />` : ""}
+                <div style="min-width:0;">
+                  <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(name)}</div>
+                  <div class="manage-meta">${m.createdAt ? `Enviado: ${escapeHtml(m.createdAt)}` : "Supermatch recibido"}</div>
+                </div>
               </div>
+              <span class="picker-badge ${mutual ? "done" : ""}">${mutual ? "🔥 Mutuo" : "⚡ Te eligió"}</span>
             </div>
-            <span class="picker-badge done">Te dio ⚡</span>
-          </div>
-        `).join("");
+          `;
+        }).join("");
       }
 
       showScreen("screen-supermatch-received");
-    }
-
-    function resetSupermatchesFromAdmin() {
-      ensureSupermatchState();
-      if (!confirm("¿Resetear todos los Supermatches de la fiesta para que todos vuelvan a tener sus 2 disponibles?")) return;
-      db.supermatches = [];
-      saveDB();
-      renderAdminDashboard();
-      refreshHomeStatus();
-      alert("Supermatches reseteados.");
     }
 
     function openSupermatchMatchesScreen() {
       ensureSupermatchState();
       if (!ensureDeviceProfileOrAlert("ver tus Supermatches")) return;
       const actor = getActiveProfile();
+      if (!actor) return;
+
+      const sent = getMySentSupermatches(actor.id);
       const subEl = document.getElementById("sm-matches-sub");
       const listEl = document.getElementById("sm-matches-list");
-
-      const mine = actor
-        ? db.supermatches.filter(m => m.fromId === actor.id)
-        : [];
-
       if (subEl) {
-        subEl.textContent = actor
-          ? `Supermatches enviados por ${actor.name}: ${mine.length}/${MAX_SUPERMATCHES}.`
-          : "Supermatches enviados.";
+        subEl.textContent = `Perfil activo: ${actor.name} · Usados: ${sent.length}/${MAX_SUPERMATCHES}`;
       }
 
-      if (mine.length === 0) {
-        listEl.innerHTML = "<p>Aún no has dado ningún Supermatch.</p>";
-      } else {
-        listEl.innerHTML = mine.map(m => {
-          const target = getUserById(m.toId);
-          const tName = target ? target.name : "Participante";
-          const tPhoto = target ? target.photo : "";
-          return `
-            <div class="supermatch-list-item">
-              <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-                ${tPhoto ? `<img src="${tPhoto}" class="rank-avatar" alt="${escapeHtml(tName)}" />` : ""}
-                <div style="min-width:0;">
-                  <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">⚡ ${escapeHtml(tName)}</div>
-                  <div class="manage-meta">${m.createdAt ? `Hora: ${escapeHtml(m.createdAt)} · ` : ""}Bloqueado</div>
+      if (listEl) {
+        if (sent.length === 0) {
+          listEl.innerHTML = "<p>Aún no has enviado ningún Supermatch con este perfil.</p>";
+        } else {
+          listEl.innerHTML = sent.map(m => {
+            const target = getUserById(m.toId);
+            const name = target ? target.name : "Participante";
+            const photo = target ? target.photo : "";
+            const mutual = isMutualSupermatch(actor.id, m.toId);
+            return `
+              <div class="supermatch-list-item">
+                <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                  ${photo ? `<img src="${photo}" class="rank-avatar" alt="${escapeHtml(name)}" />` : ""}
+                  <div style="min-width:0;">
+                    <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(name)}</div>
+                    <div class="manage-meta">${m.createdAt ? `Hora: ${escapeHtml(m.createdAt)}` : "Supermatch enviado"}</div>
+                  </div>
                 </div>
+                <span class="picker-badge ${mutual ? "done" : ""}">${mutual ? "🔥 Mutuo" : "⚡ Enviado"}</span>
               </div>
-              <div class="item-actions">
-                ${isMutualSupermatch(actor.id, m.toId) ? `<span class="picker-badge done">⚡ Mutuo</span>` : `<span class="picker-badge">Enviado</span>`}
-              </div>
-            </div>
-          `;
-        }).join("");
+            `;
+          }).join("");
+        }
       }
 
       showScreen("screen-supermatch-matches");
     }
 
+    function resetSupermatchesFromAdmin() {
+      ensureSupermatchState();
+      if (!confirm("¿Resetear todos los Supermatches de la fiesta? Cada persona volverá a tener 5 Supermatches disponibles.")) return;
+      db.supermatches = [];
+      safePersistLocalDB(true);
+      syncToCloud("room_update");
+      renderAdminDashboard();
+      if (document.getElementById("screen-admin-supermatches")?.classList.contains("active")) {
+        renderAdminSupermatchesList();
+      }
+      refreshHomeStatus();
+      alert("Supermatches reseteados. Todos vuelven a tener 5 opciones.");
+    }
+
     syncAdminLockButton();
-    checkAndHandleCycleExpiration();
     refreshHomeStatus();
     initCloudSync();
-    setTimeout(() => {
-      syncPartyGalleryFromDrive(false);
-    }, 350);
   </script>
 </body>
 </html>
