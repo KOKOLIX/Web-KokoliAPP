@@ -207,6 +207,19 @@
       border: 1px solid rgba(239, 71, 111, 0.35);
     }
 
+    .master-switch-box {
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      border: 2px solid rgba(46, 196, 182, 0.45);
+      background: linear-gradient(150deg, rgba(46, 196, 182, 0.14), var(--card-2));
+    }
+
+    .master-switch-box.off {
+      border-color: rgba(255, 190, 11, 0.65);
+      background: linear-gradient(150deg, rgba(255, 190, 11, 0.18), rgba(239, 71, 111, 0.12));
+    }
+
     .field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
     label { font-size: 0.9rem; font-weight: 600; }
@@ -305,14 +318,6 @@
       background: rgba(255, 190, 11, 0.14);
       border: 1px solid rgba(255, 190, 11, 0.35);
       color: #fde68a;
-    }
-
-    .master-lock-banner {
-      background: linear-gradient(135deg, rgba(239, 71, 111, 0.22), rgba(255, 190, 11, 0.14));
-      border: 2px solid rgba(239, 71, 111, 0.55);
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 14px;
     }
 
     .round-header {
@@ -2162,12 +2167,14 @@
     <section id="screen-admin" class="screen">
       <div class="card">
         <h2>Dashboard de la fiesta</h2>
-        <p style="margin-bottom: 14px;">Control general y resumen de la fiesta. Los perfiles se pueden crear y editar siempre; al deshabilitar todo se bloquean juegos, rankings, fotos y chat conservando todos los datos.</p>
+        <p style="margin-bottom: 14px;">Control general y resumen rápido para la fiesta.</p>
 
-        <div class="master-lock-banner">
-          <div style="font-weight: 900; font-size: 0.98rem; margin-bottom: 4px;">🎛️ Interruptor general de actividad</div>
-          <div id="adm-master-lock-desc" class="manage-meta" style="margin-bottom: 10px; color: var(--text);">Estado actual: todo habilitado.</div>
-          <button type="button" class="btn btn-danger" id="btn-toggle-master-games" onclick="toggleMasterPartyGames()"></button>
+        <div id="adm-master-switch-box" class="master-switch-box">
+          <div style="font-weight: 900; font-size: 0.96rem; margin-bottom: 4px;">🎛️ Interruptor general de la fiesta</div>
+          <div id="adm-master-switch-desc" class="manage-meta" style="margin-bottom: 10px;">
+            Todo activo. Si lo deshabilitas, se pueden crear/editar perfiles y se conservan todos los datos, pero nadie puede jugar, ver rankings, usar fotos ni chat.
+          </div>
+          <button type="button" class="btn btn-warn" id="btn-toggle-master-party" style="background: linear-gradient(135deg, #ffbe0b, #f97316); color: #140e06;" onclick="toggleMasterPartyGames()">⏸️ Deshabilitar todo: juegos, rankings, fotos y chat (ACTIVO)</button>
         </div>
 
         <div class="admin-stats-grid-5">
@@ -2241,12 +2248,13 @@
             <button type="button" class="btn btn-rank-active btn-side" style="padding: 10px 12px; font-size: 0.84rem;" onclick="openCoupleRankingScreen()">Ver ranking →</button>
           </div>
           <div style="display:flex; flex-direction:column; gap:8px;">
-            <button type="button" class="btn btn-danger" style="padding: 11px 14px; font-size: 0.9rem;" onclick="clearCoupleResultsAndRankingFromAdmin()">🗑️ Borrar resultados y ranking de parejas</button>
+            <button type="button" class="btn btn-danger" style="padding: 11px 14px; font-size: 0.9rem;" onclick="clearCoupleRankingAndResultsFromAdmin()">🗑️ Borrar resultados y ranking de parejas</button>
+            <button type="button" class="btn btn-secondary" style="padding: 11px 14px; font-size: 0.9rem;" onclick="resetCoupleTestsFromAdmin()">👯 Resetear tests de parejas</button>
           </div>
         </div>
 
         <div class="card" style="background: var(--card-2); padding: 14px; margin-bottom: 12px;">
-          <div style="font-weight: 800; font-size: 0.96rem; margin-bottom: 4px;">5. FOTOS &amp; 6. CHAT de TERRA</div>
+          <div style="font-weight: 800; font-size: 0.96rem; margin-bottom: 4px;">5. FOTOS & 6. CHAT de TERRA</div>
           <div id="adm-media-summary" class="manage-meta" style="margin-bottom: 10px;">0 fotos · 0 mensajes en chat</div>
           <div class="parallel-row">
             <button type="button" class="btn btn-secondary" style="padding: 10px 10px; font-size: 0.84rem;" onclick="clearPartyPhotosFromAdmin()">🗑️ Borrar galería</button>
@@ -2563,34 +2571,7 @@
       return map;
     }
 
-    function isPartyGamesEnabled() {
-      return db.partyGamesEnabled !== false;
-    }
-
-    function enforceMasterLockIfNeeded() {
-      if (isPartyGamesEnabled()) return;
-      const activeScreen = document.querySelector(".screen.active");
-      if (!activeScreen) return;
-      const allowedWhenLocked = new Set([
-        "screen-home",
-        "screen-register",
-        "screen-profiles",
-        "screen-picker",
-        "screen-pin",
-        "screen-admin",
-        "screen-admin-users",
-        "screen-admin-missing",
-        "screen-admin-chupitos",
-        "screen-admin-deleted",
-        "screen-admin-supermatches"
-      ]);
-      if (!allowedWhenLocked.has(activeScreen.id)) {
-        showScreen("screen-home");
-      }
-    }
-
     function refreshActiveViewsAfterCloudUpdate() {
-      enforceMasterLockIfNeeded();
       refreshHomeStatus();
       const adminActive = document.getElementById("screen-admin")?.classList.contains("active");
       if (adminActive) renderAdminDashboard();
@@ -2662,7 +2643,7 @@
           };
           safePersistLocalDB(true);
           isApplyingRemoteState = false;
-        } else if (db.users.length > 0 || (db.history && db.history.length > 0) || db.roundsOpen || db.rankingVisible) {
+        } else if (db.users.length > 0 || (db.history && db.history.length > 0) || db.roundsOpen || db.rankingVisible || db.partyGamesEnabled === false) {
           await syncFullStateToCloud();
         }
 
@@ -2709,7 +2690,7 @@
       ensureChupitoState();
       ensureSupermatchState();
       return {
-        partyGamesEnabled: isPartyGamesEnabled(),
+        partyGamesEnabled: db.partyGamesEnabled === undefined ? true : Boolean(db.partyGamesEnabled),
         roundsOpen: Boolean(db.roundsOpen),
         cycleStartedAt: Number(db.cycleStartedAt || 0),
         cycleNumber: Number(db.cycleNumber || 1),
@@ -2749,7 +2730,7 @@
         gender: user.gender || "",
         pref: user.pref || "",
         photo: user.photo || "",
-        optInGame1: user.optInGame1 === undefined ? true : Boolean(u.optInGame1),
+        optInGame1: user.optInGame1 === undefined ? true : Boolean(user.optInGame1),
         optInBarra: Boolean(user.optInBarra),
         optInSupermatch: Boolean(user.optInSupermatch),
         coupleAnswers: normalizeCoupleAnswers(user.coupleAnswers),
@@ -2805,6 +2786,19 @@
 
     function emptyDraft() {
       return { profileMode: "single", photo: "", name: "", gender: "", pref: "", optInGame1: false, optInBarra: false, optInSupermatch: false };
+    }
+
+    function isPartyGamesEnabled() {
+      return db.partyGamesEnabled === undefined ? true : Boolean(db.partyGamesEnabled);
+    }
+
+    function ensurePartyGamesEnabledOrAlert(actionLabel = "usar esto") {
+      if (!isPartyGamesEnabled()) {
+        alert(`El admin ha deshabilitado los juegos, rankings, fotos y chat por ahora. Puedes crear o editar tu perfil y se conservan todos los datos hasta que lo habilite.`);
+        refreshHomeStatus();
+        return false;
+      }
+      return true;
     }
 
     function pickProfileMode(mode) {
@@ -2889,7 +2883,7 @@
     function defaultDB() {
       return {
         users: [],
-        partyGamesEnabled: true,
+        partyGamesEnabled: false,
         roundsOpen: false,
         cycleStartedAt: 0,
         cycleNumber: 1,
@@ -3023,15 +3017,6 @@
       return true;
     }
 
-    function ensurePartyGamesEnabledOrAlert() {
-      if (!isPartyGamesEnabled()) {
-        alert("Los juegos y rankings están deshabilitados por el admin en este momento. Puedes crear o editar tu perfil y todos los datos se conservan.");
-        refreshHomeStatus();
-        return false;
-      }
-      return true;
-    }
-
     function hasActiveProfileParticipatedInRanking() {
       const p = getActiveProfile();
       if (!p || !p.optInGame1) return false;
@@ -3057,7 +3042,7 @@
 
     // ========= CICLO AUTOMÁTICO DE 30 MINUTOS PARA JUEGO 1 =========
     function getCycleRemainingMs() {
-      if (!db.roundsOpen || !db.cycleStartedAt) return 0;
+      if (!isPartyGamesEnabled() || !db.roundsOpen || !db.cycleStartedAt) return 0;
       const elapsed = Date.now() - Number(db.cycleStartedAt);
       return Math.max(0, CYCLE_DURATION_MS - elapsed);
     }
@@ -3116,7 +3101,7 @@
     }
 
     function checkAndHandleCycleExpiration() {
-      if (!db.roundsOpen) return false;
+      if (!isPartyGamesEnabled() || !db.roundsOpen) return false;
       if (!db.cycleStartedAt || Number(db.cycleStartedAt) <= 0) {
         db.cycleStartedAt = Date.now();
         safePersistLocalDB(true);
@@ -3135,27 +3120,28 @@
 
     function updateCountdownLabels() {
       checkAndHandleCycleExpiration();
+      const masterOn = isPartyGamesEnabled();
       const remMs = getCycleRemainingMs();
       const timerStr = formatCountdownMMSS(remMs);
 
       const admTimer = document.getElementById("adm-g1-cycle-timer");
       if (admTimer) {
-        admTimer.textContent = db.roundsOpen
+        admTimer.textContent = (masterOn && db.roundsOpen)
           ? `Ciclo #${db.cycleNumber || 1} activo · Próximo reinicio en ${timerStr}`
           : "Ciclo pausado (desactivado por admin)";
       }
 
       const playBtn = document.getElementById("btn-play-rounds");
-      if (playBtn && isPartyGamesEnabled()) {
+      if (playBtn) {
         const subEl = playBtn.querySelector(".btn-countdown-sub");
-        if (subEl && db.roundsOpen) {
+        if (subEl && masterOn && db.roundsOpen) {
           subEl.textContent = `nueva ronda en ${timerStr}`;
         }
       }
 
       const activeProfile = getActiveProfile();
       const msg = document.getElementById("home-status-msg");
-      if (msg && isPartyGamesEnabled() && activeProfile && activeProfile.optInGame1 && db.roundsOpen) {
+      if (msg && masterOn && activeProfile && activeProfile.optInGame1 && db.roundsOpen) {
         if (activeProfile.waitingNextCycle) {
           msg.textContent = `${activeProfile.name}: esperando al próximo reinicio (${timerStr}) para entrar en esta ronda.`;
         } else if (activeProfile.finishedRounds) {
@@ -3286,10 +3272,14 @@
       const smRecBtn = document.getElementById("btn-supermatch-received");
       const parejasBtn = document.getElementById("btn-parejas-compat");
       const parejasRankBtn = document.getElementById("btn-parejas-ranking");
+      const fotosBtn = document.getElementById("btn-open-fotos");
+      const quickCamBtn = document.getElementById("btn-quick-cam-fotos");
+      const chatBtn = document.getElementById("btn-open-terra-chat");
+      const quickChatBtn = document.getElementById("btn-quick-chat-bottom");
 
+      const masterOn = isPartyGamesEnabled();
       const activeProfile = getActiveProfile();
       const hasProfile = Boolean(activeProfile);
-      const gamesEnabled = isPartyGamesEnabled();
       const deviceCount = getDevicePlayers().length;
       const totalCount = db.users.length;
       if (countsEl) {
@@ -3308,6 +3298,7 @@
       if (countBarraEl) countBarraEl.textContent = String(barraCount);
       if (countSmEl) countSmEl.textContent = String(supermatchCount);
       if (countParejasEl) countParejasEl.textContent = String(parejasCount);
+
       ensurePartyMediaState();
       const uniquePhotosCount = deduplicatePartyPhotos(db.partyPhotos || []).length;
       const countFotosEl = document.getElementById("count-fotos-num");
@@ -3315,37 +3306,45 @@
       if (countFotosEl) countFotosEl.textContent = String(uniquePhotosCount);
       if (countChatEl) countChatEl.textContent = String((db.terraChat || []).length);
 
-      if (!gamesEnabled) {
-        [playBtn, barraBtn, rankBtn, petBtn, smBtn, smRecBtn, parejasBtn, parejasRankBtn].forEach(b => {
-          if (b) b.disabled = true;
-        });
+      if (!masterOn) {
         if (playBtn) {
+          playBtn.disabled = true;
           playBtn.innerHTML = `1. Pintxo/Boda/Friends<span class="btn-countdown-sub">Deshabilitado por admin</span>`;
           setButtonStateClass(playBtn, "btn-state-disabled");
         }
+        if (rankBtn) {
+          rankBtn.disabled = true;
+          setButtonStateClass(rankBtn, "btn-state-disabled");
+        }
         if (barraBtn) {
+          barraBtn.disabled = true;
           barraBtn.textContent = "2. A la barra.......... (deshabilitado)";
           setButtonStateClass(barraBtn, "btn-state-disabled");
         }
-        if (rankBtn) setButtonStateClass(rankBtn, "btn-state-disabled");
-        if (petBtn) setButtonStateClass(petBtn, "btn-state-disabled");
+        if (petBtn) {
+          petBtn.disabled = true;
+          setButtonStateClass(petBtn, "btn-state-disabled");
+        }
         if (petBadge) petBadge.style.display = "none";
         if (smBtn) {
+          smBtn.disabled = true;
           smBtn.textContent = "3. Supermatch (deshabilitado)";
           smBtn.classList.remove("btn-game-3", "btn-state-disabled");
           smBtn.classList.add("btn-state-disabled");
         }
-        if (smRecBtn) setButtonStateClass(smRecBtn, "btn-state-disabled");
+        if (smRecBtn) {
+          smRecBtn.disabled = true;
+          setButtonStateClass(smRecBtn, "btn-state-disabled");
+        }
         if (parejasBtn) {
+          parejasBtn.disabled = true;
           parejasBtn.innerHTML = `4. Test Compatibilidad Parejas<span class="btn-countdown-sub">Deshabilitado por admin</span>`;
           setButtonStateClass(parejasBtn, "btn-state-disabled");
         }
-        if (parejasRankBtn) setButtonStateClass(parejasRankBtn, "btn-state-disabled");
-
-        const fotosBtn = document.getElementById("btn-open-fotos");
-        const quickCamBtn = document.getElementById("btn-quick-cam-fotos");
-        const chatBtn = document.getElementById("btn-open-terra-chat");
-        const quickChatBtn = document.getElementById("btn-quick-chat-bottom");
+        if (parejasRankBtn) {
+          parejasRankBtn.disabled = true;
+          setButtonStateClass(parejasRankBtn, "btn-state-disabled");
+        }
         if (fotosBtn) {
           fotosBtn.disabled = true;
           fotosBtn.textContent = "5. FOTOS (deshabilitado)";
@@ -3364,9 +3363,8 @@
           quickChatBtn.disabled = true;
           setButtonStateClass(quickChatBtn, "btn-state-disabled");
         }
-
         if (msg) {
-          msg.textContent = "⏸️ Todo deshabilitado por el admin. Ya podéis ir creando o editando perfiles; todos los datos se conservan hasta que se active.";
+          msg.textContent = "⏸️ Todo deshabilitado por el admin por ahora. Puedes crear o editar perfiles arriba y todos los datos se conservan.";
         }
         if (rankMsg) rankMsg.style.display = "none";
         return;
@@ -3482,11 +3480,6 @@
         parejasRankBtn.disabled = false;
         setButtonStateClass(parejasRankBtn, "btn-side-parejas-rank");
       }
-
-      const fotosBtn = document.getElementById("btn-open-fotos");
-      const quickCamBtn = document.getElementById("btn-quick-cam-fotos");
-      const chatBtn = document.getElementById("btn-open-terra-chat");
-      const quickChatBtn = document.getElementById("btn-quick-chat-bottom");
 
       if (fotosBtn) {
         fotosBtn.disabled = !hasProfile;
@@ -3666,7 +3659,7 @@
           existing.optInGame1 = nowInGame1;
           existing.optInBarra = Boolean(regDraft.optInBarra);
           existing.optInSupermatch = Boolean(regDraft.optInSupermatch);
-          if (!wasInGame1 && nowInGame1 && db.roundsOpen && getGame1SignedUpUsers().length > 1) {
+          if (!wasInGame1 && nowInGame1 && isPartyGamesEnabled() && db.roundsOpen && getGame1SignedUpUsers().length > 1) {
             existing.waitingNextCycle = true;
           } else if (!nowInGame1) {
             existing.waitingNextCycle = false;
@@ -3688,7 +3681,7 @@
       }
 
       const activeGame1CountBefore = getGame1SignedUpUsers().length;
-      const shouldWaitNextCycle = Boolean(regDraft.optInGame1 && db.roundsOpen && activeGame1CountBefore > 0);
+      const shouldWaitNextCycle = Boolean(regDraft.optInGame1 && isPartyGamesEnabled() && db.roundsOpen && activeGame1CountBefore > 0);
 
       const user = {
         id: "u_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
@@ -3877,7 +3870,7 @@
     }
 
     function choosePlayerAndStartRounds() {
-      if (!ensurePartyGamesEnabledOrAlert()) return;
+      if (!ensurePartyGamesEnabledOrAlert("jugar")) return;
       if (!ensureDeviceProfileOrAlert("jugar")) return;
       if (!db.roundsOpen) {
         alert("El juego 1 está desactivado por el admin.");
@@ -4082,6 +4075,7 @@
     }
 
     function submitRound() {
+      if (!ensurePartyGamesEnabledOrAlert("enviar votos")) return;
       const err = document.getElementById("round-err");
       if (!currentRoundPick.guarreo || !currentRoundPick.boda || !currentRoundPick.muerte) {
         err.textContent = "Asigna las 3 fotos: una a Pintxito, una a Boda y otra a Friendzone.";
@@ -4138,7 +4132,7 @@
     }
 
     function openRanking() {
-      if (!ensurePartyGamesEnabledOrAlert()) return;
+      if (!ensurePartyGamesEnabledOrAlert("ver el ranking")) return;
       if (!ensureDeviceProfileOrAlert("ver el ranking")) return;
       const active = getActiveProfile();
       if (!active || !active.optInGame1) {
@@ -4389,7 +4383,7 @@
     }
 
     function openCoupleCompatScreen() {
-      if (!ensurePartyGamesEnabledOrAlert()) return;
+      if (!ensurePartyGamesEnabledOrAlert("entrar en Test Compatibilidad Parejas")) return;
       if (!ensureDeviceProfileOrAlert("entrar en Test Compatibilidad Parejas")) return;
       const actor = getActiveProfile();
       if (!actor || !isCoupleUser(actor)) {
@@ -4485,3 +4479,2261 @@
             </div>
           `;
         }
+
+        const meta = getCoupleVerdictMeta(pct);
+        return `
+          <div class="couple-match-card ${meta.isReyes ? "reyes" : ""}">
+            <div class="couple-match-top">
+              <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                <img src="${peer.photo}" class="rank-avatar" alt="${escapeHtml(peer.name)}" />
+                <div style="min-width:0;">
+                  <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">👯 ${escapeHtml(peer.name)}</div>
+                  ${meta.isReyes ? `<span class="reyes-crown-tag">👑 REYES DE LA NOCHE</span>` : `<div class="manage-meta">Test completado ✅</div>`}
+                </div>
+              </div>
+              <span class="compat-pct-pill ${meta.pillClass}">${pct}%</span>
+            </div>
+            <div class="compat-verdict-box">«${meta.text}»</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openCoupleQuizScreen() {
+      if (!ensurePartyGamesEnabledOrAlert("hacer el test de pareja")) return;
+      const actor = getActiveProfile();
+      if (!actor || !isCoupleUser(actor)) return;
+
+      if (hasCompletedCoupleTest(actor)) {
+        coupleQuizDraftAnswers = [...actor.coupleAnswers];
+      } else {
+        coupleQuizDraftAnswers = Array(10).fill(-1);
+      }
+
+      const subEl = document.getElementById("couple-quiz-sub");
+      if (subEl) {
+        subEl.textContent = `Pareja: ${actor.name} · Marcando 1 opción por pregunta.`;
+      }
+      const errEl = document.getElementById("couple-quiz-err");
+      if (errEl) errEl.style.display = "none";
+
+      renderCoupleQuizQuestions();
+      showScreen("screen-parejas-quiz");
+    }
+
+    function renderCoupleQuizQuestions() {
+      const container = document.getElementById("couple-quiz-questions");
+      if (!container) return;
+
+      container.innerHTML = COUPLE_QUIZ_QUESTIONS.map((item, qIdx) => {
+        const picked = coupleQuizDraftAnswers[qIdx];
+        return `
+          <div class="quiz-question-block">
+            <div class="quiz-q-title">${escapeHtml(item.q)}</div>
+            <div class="quiz-options-stack">
+              ${item.options.map((optText, optIdx) => `
+                <button type="button" class="quiz-option-btn ${picked === optIdx ? "selected" : ""}" onclick="selectCoupleQuizAnswer(${qIdx}, ${optIdx})">
+                  ${escapeHtml(optText)}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectCoupleQuizAnswer(qIdx, optIdx) {
+      coupleQuizDraftAnswers[qIdx] = optIdx;
+      renderCoupleQuizQuestions();
+    }
+
+    function submitCoupleQuiz() {
+      if (!ensurePartyGamesEnabledOrAlert("guardar respuestas")) return;
+      const actor = getActiveProfile();
+      const errEl = document.getElementById("couple-quiz-err");
+      if (!actor || !isCoupleUser(actor)) return;
+
+      const missingIdx = coupleQuizDraftAnswers.findIndex(v => v < 0 || v > 2);
+      if (missingIdx !== -1) {
+        if (errEl) {
+          errEl.textContent = `Falta responder la pregunta ${missingIdx + 1}. Responde las 10 para guardar.`;
+          errEl.style.display = "block";
+        }
+        return;
+      }
+
+      if (errEl) errEl.style.display = "none";
+      actor.coupleAnswers = [...coupleQuizDraftAnswers];
+      actor.coupleCompletedAt = new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+
+      safePersistLocalDB(true);
+      syncToCloud("user_upsert", actor);
+      renderCoupleCompatScreen();
+      showScreen("screen-parejas");
+    }
+
+    function openCoupleRankingScreen() {
+      if (!ensurePartyGamesEnabledOrAlert("ver el ranking de parejas")) return;
+      renderCoupleRankingScreen();
+      showScreen("screen-parejas-ranking");
+    }
+
+    function renderCoupleRankingScreen() {
+      const listEl = document.getElementById("couple-ranking-list");
+      if (!listEl) return;
+
+      const allCouples = getCoupleProfiles();
+      const readyCouples = allCouples.filter(u => hasCompletedCoupleTest(u));
+
+      if (readyCouples.length < 2) {
+        listEl.innerHTML = `
+          <div class="notice" style="margin-bottom: 12px;">
+            Se necesitan al menos <strong>2 parejas</strong> con el test completado para calcular el ranking de compatibilidad (ahora mismo hay ${readyCouples.length} de ${allCouples.length} parejas).
+          </div>
+          ${allCouples.map(u => `
+            <div class="manage-item">
+              <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                <img src="${u.photo}" class="rank-avatar" alt="${escapeHtml(u.name)}" />
+                <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">👯 ${escapeHtml(u.name)}</div>
+              </div>
+              <span class="picker-badge ${hasCompletedCoupleTest(u) ? "done" : ""}">${hasCompletedCoupleTest(u) ? "✅ Test OK" : "⏳ Pendiente"}</span>
+            </div>
+          `).join("")}
+        `;
+        return;
+      }
+
+      const pairs = [];
+      for (let i = 0; i < readyCouples.length; i++) {
+        for (let j = i + 1; j < readyCouples.length; j++) {
+          const cA = readyCouples[i];
+          const cB = readyCouples[j];
+          const pct = calcCoupleCompatibilityPct(cA.coupleAnswers, cB.coupleAnswers);
+          if (pct !== null) {
+            pairs.push({ cA, cB, pct });
+          }
+        }
+      }
+
+      pairs.sort((a, b) => b.pct - a.pct);
+
+      listEl.innerHTML = pairs.map((item, idx) => {
+        const meta = getCoupleVerdictMeta(item.pct);
+        return `
+          <div class="couple-match-card ${meta.isReyes ? "reyes" : ""}">
+            <div class="couple-match-top">
+              <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                <span class="rank-pos">#${idx + 1}</span>
+                <img src="${item.cA.photo}" class="rank-avatar" alt="${escapeHtml(item.cA.name)}" />
+                <img src="${item.cB.photo}" class="rank-avatar" alt="${escapeHtml(item.cB.name)}" />
+                <div style="min-width:0;">
+                  <div style="font-weight:800; font-size:0.88rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(item.cA.name)} & ${escapeHtml(item.cB.name)}</div>
+                  ${meta.isReyes ? `<span class="reyes-crown-tag">👑 REYES DE LA NOCHE</span>` : ""}
+                </div>
+              </div>
+              <span class="compat-pct-pill ${meta.pillClass}">${item.pct}%</span>
+            </div>
+            <div class="compat-verdict-box">«${meta.text}»</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function clearCoupleRankingAndResultsFromAdmin() {
+      if (!confirm("¿Borrar todos los resultados y el ranking de compatibilidad de parejas? Se conservarán los perfiles de pareja dados de alta.")) return;
+      db.users = db.users.map(u => ({
+        ...u,
+        coupleAnswers: [],
+        coupleCompletedAt: ""
+      }));
+      safePersistLocalDB(true);
+      syncFullStateToCloud();
+      renderAdminDashboard();
+      refreshHomeStatus();
+      alert("Resultados y ranking de compatibilidad de parejas borrados.");
+    }
+
+    function resetCoupleTestsFromAdmin() {
+      if (!confirm("¿Resetear los tests de compatibilidad de todas las parejas? Los perfiles de pareja se conservan, pero tendrán que volver a hacer las 10 preguntas.")) return;
+      db.users = db.users.map(u => ({
+        ...u,
+        coupleAnswers: [],
+        coupleCompletedAt: ""
+      }));
+      safePersistLocalDB(true);
+      syncFullStateToCloud();
+      renderAdminDashboard();
+      refreshHomeStatus();
+      alert("Tests de compatibilidad de parejas reseteados.");
+    }
+
+    // ========= ADMIN =========
+    const MAX_ADMIN_PIN_ATTEMPTS = 3;
+    const ADMIN_LOCK_KEY = "ranking_festa_admin_lock_v1";
+
+    function getAdminLockState() {
+      try {
+        const raw = localStorage.getItem(ADMIN_LOCK_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && typeof parsed === "object") {
+          return {
+            failedAttempts: Number(parsed.failedAttempts || 0),
+            locked: Boolean(parsed.locked)
+          };
+        }
+      } catch {}
+      return { failedAttempts: 0, locked: false };
+    }
+
+    function saveAdminLockState(state) {
+      localStorage.setItem(ADMIN_LOCK_KEY, JSON.stringify({
+        failedAttempts: Number(state.failedAttempts || 0),
+        locked: Boolean(state.locked)
+      }));
+      syncAdminLockButton();
+    }
+
+    function syncAdminLockButton() {
+      const btn = document.getElementById("btn-header-admin");
+      if (!btn) return;
+      const st = getAdminLockState();
+      if (st.locked) {
+        btn.disabled = true;
+        btn.classList.add("admin-locked");
+        btn.textContent = "🚫 Admin bloqueado";
+      } else {
+        btn.disabled = false;
+        btn.classList.remove("admin-locked");
+        btn.textContent = "🔒 Admin";
+      }
+    }
+
+    function openAdminGate() {
+      syncAdminLockButton();
+      const st = getAdminLockState();
+      if (st.locked) {
+        alert("La opción de Admin está deshabilitada tras 3 intentos fallidos.");
+        return;
+      }
+      document.getElementById("pin-input").value = "";
+      document.getElementById("pin-err").style.display = "none";
+      document.getElementById("pin-form-area").style.display = "block";
+      showScreen("screen-pin");
+    }
+
+    function checkPin() {
+      const st = getAdminLockState();
+      if (st.locked) return;
+      const val = document.getElementById("pin-input").value.trim();
+      if (val === ADMIN_PIN) {
+        saveAdminLockState({ failedAttempts: 0, locked: false });
+        cancelResetPartyPin();
+        renderAdminDashboard();
+        showScreen("screen-admin");
+      } else {
+        const nextAttempts = st.failedAttempts + 1;
+        const nowLocked = nextAttempts >= MAX_ADMIN_PIN_ATTEMPTS;
+        saveAdminLockState({ failedAttempts: nextAttempts, locked: nowLocked });
+        const errBanner = document.getElementById("pin-err");
+        if (errBanner) {
+          errBanner.style.display = "block";
+          errBanner.innerHTML = nowLocked
+            ? `<div>🦑 ¿Dónde vas calamar...?</div><div class="squid-alert-sub">3º intento fallido: opción de Admin deshabilitada.</div>`
+            : `<div>🦑 ¿Dónde vas calamar...?</div><div class="squid-alert-sub">Intento ${nextAttempts}/${MAX_ADMIN_PIN_ATTEMPTS} fallido. A la 3ª se deshabilita Admin.</div>`;
+        }
+        if (nowLocked) {
+          const formArea = document.getElementById("pin-form-area");
+          if (formArea) formArea.style.display = "none";
+        }
+      }
+    }
+
+    let brandToastTimer = null;
+    function showBrandToast() {
+      const toast = document.getElementById("brand-toast-banner");
+      if (!toast) return;
+      toast.classList.add("show");
+      if (brandToastTimer) clearTimeout(brandToastTimer);
+      brandToastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2200);
+    }
+
+    function toggleMasterPartyGames() {
+      const nextState = !isPartyGamesEnabled();
+      db.partyGamesEnabled = nextState;
+      if (nextState && db.roundsOpen && (!db.cycleStartedAt || getCycleRemainingMs() <= 0)) {
+        db.cycleStartedAt = Date.now();
+      }
+      safePersistLocalDB(true);
+      syncToCloud("room_update");
+      renderAdminDashboard();
+      refreshHomeStatus();
+    }
+
+    function immediateStartGame1() {
+      if (!confirm("¿Iniciar Juego 1 ahora? Se habilitarán los juegos, se guardará el ranking actual (si hay votos), se creará uno nuevo a 0, se activará el Juego 1 y empezará la cuenta atrás de 30 min conservando todos los perfiles.")) return;
+      db.partyGamesEnabled = true;
+      db.roundsOpen = true;
+      performCycleReset(Date.now());
+      renderAdminDashboard();
+    }
+
+    function renderAdminDashboard() {
+      ensureChupitoState();
+      ensureSupermatchState();
+      ensureDeletedProfilesLogState();
+
+      const masterOn = isPartyGamesEnabled();
+      const masterBox = document.getElementById("adm-master-switch-box");
+      const masterBtn = document.getElementById("btn-toggle-master-party");
+      const masterDesc = document.getElementById("adm-master-switch-desc");
+      if (masterBox) masterBox.classList.toggle("off", !masterOn);
+      if (masterBtn) {
+        masterBtn.textContent = masterOn
+          ? "⏸️ Deshabilitar todo: juegos, rankings, fotos y chat (ACTIVO)"
+          : "▶️ Habilitar todo: juegos, rankings, fotos y chat (DESHABILITADO)";
+      }
+      if (masterDesc) {
+        masterDesc.textContent = masterOn
+          ? "Estado: ACTIVO. Si lo deshabilitas, se pueden crear/editar perfiles y se conservan todos los datos, pero nadie puede jugar, ver rankings, usar fotos ni chat."
+          : "Estado: DESHABILITADO. Se pueden crear/editar perfiles y se conservan todos los datos, pero juegos, rankings, fotos y chat están bloqueados hasta que lo actives.";
+      }
+
+      const totalUsers = db.users.length;
+      const g1Users = getGame1SignedUpUsers();
+      const finishedCount = g1Users.filter(u => u.finishedRounds).length;
+      const stats = calcNonRepeatingStats();
+      const reqCount = (db.chupitoRequests || []).length;
+      const acceptedReqCount = (db.chupitoRequests || []).filter(r => r.status === "accepted").length;
+      const readyCount = getBarraSignedUpUsers().length;
+      const smSignedCount = getSupermatchSignedUpUsers().length;
+      const smCount = (db.supermatches || []).length;
+      const parejasAll = getCoupleProfiles();
+      const parejasDone = parejasAll.filter(u => hasCompletedCoupleTest(u));
+      const deletedCount = db.deletedProfilesLog.length;
+
+      document.getElementById("adm-users").textContent = String(totalUsers);
+      const cG1 = document.getElementById("adm-count-g1");
+      const cG2 = document.getElementById("adm-count-g2");
+      const cG3 = document.getElementById("adm-count-g3");
+      const cDel = document.getElementById("adm-count-deleted");
+      if (cG1) cG1.textContent = String(g1Users.length);
+      if (cG2) cG2.textContent = String(readyCount);
+      if (cG3) cG3.textContent = String(smSignedCount);
+      if (cDel) cDel.textContent = String(deletedCount);
+
+      document.getElementById("adm-g1-progress").textContent = `Han respondido: ${finishedCount}/${g1Users.length} apuntad@s`;
+      document.getElementById("adm-g2-summary").textContent = `${reqCount} ${reqCount === 1 ? "petición" : "peticiones"} (${acceptedReqCount} aceptadas) · ${readyCount} apuntad@s`;
+      const g3Sum = document.getElementById("adm-g3-summary");
+      if (g3Sum) g3Sum.textContent = `${smCount} ${smCount === 1 ? "supermatch enviado" : "supermatches enviados"} · ${smSignedCount} apuntad@s`;
+      const g4Sum = document.getElementById("adm-g4-parejas-summary");
+      if (g4Sum) g4Sum.textContent = `${parejasAll.length} ${parejasAll.length === 1 ? "pareja" : "parejas"} · ${parejasDone.length} test completados`;
+      const mediaSum = document.getElementById("adm-media-summary");
+      if (mediaSum) {
+        const pCount = (db.partyPhotos || []).length;
+        const mCount = (db.terraChat || []).length;
+        mediaSum.textContent = `${pCount} ${pCount === 1 ? "foto" : "fotos"} · ${mCount} ${mCount === 1 ? "mensaje" : "mensajes"} en chat`;
+      }
+
+      const feas = document.getElementById("adm-round-feasibility");
+      const recRounds = getRecommendedRoundsForParty();
+      if (g1Users.length < 4) {
+        feas.textContent = `Poc@s apuntad@s al Juego 1 (${g1Users.length}): se necesitan al menos 4 apuntad@s compatibles.`;
+      } else if (stats.minRounds >= TOTAL_ROUNDS) {
+        feas.textContent = `Hasta ${TOTAL_ROUNDS} rondas sin repetir garantizadas (mín. ${stats.minRounds} / media ${stats.avgRounds}).`;
+      } else if (recRounds > 0) {
+        feas.textContent = `Rondas sin repetir: ${recRounds} (mín. ${stats.minRounds}, media ${stats.avgRounds}). Se priorizan l@s menos mostrad@s si toca repetir.`;
+      } else {
+        feas.textContent = `Mínimo sin repetir: ${stats.minRounds} ronda(s) (media ${stats.avgRounds}).`;
+      }
+
+      document.getElementById("btn-toggle-rounds").textContent = db.roundsOpen
+        ? "⏸️ Desactivar Juego 1 (ACTIVO)"
+        : "▶️ Activar Juego 1 (DESACTIVADO POR ADMIN)";
+
+      updateCountdownLabels();
+    }
+
+    function openAdminDeletedUsersScreen() {
+      renderAdminDeletedUsersList();
+      showScreen("screen-admin-deleted");
+    }
+
+    function renderAdminDeletedUsersList() {
+      ensureDeletedProfilesLogState();
+      const list = db.deletedProfilesLog || [];
+      const subEl = document.getElementById("adm-deleted-sub");
+      const listEl = document.getElementById("adm-deleted-list");
+      const clearBtn = document.getElementById("btn-clear-deleted-log");
+
+      if (subEl) {
+        subEl.textContent = `Total de perfiles borrados registrados: ${list.length}.`;
+      }
+      if (clearBtn) {
+        clearBtn.disabled = list.length === 0;
+      }
+      if (!listEl) return;
+
+      if (list.length === 0) {
+        listEl.innerHTML = "<p>No hay perfiles borrados registrados.</p>";
+        return;
+      }
+
+      listEl.innerHTML = list.map(item => `
+        <div class="manage-item" style="margin-bottom: 6px;">
+          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+            ${item.photo ? `<img src="${item.photo}" class="rank-avatar" alt="${escapeHtml(item.name)}" />` : ""}
+            <div style="min-width:0;">
+              <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(item.name)}</div>
+              <div class="manage-meta">Borrado: ${escapeHtml(item.deletedAt || "Fecha desconocida")}</div>
+            </div>
+          </div>
+          <span class="picker-badge">Eliminado</span>
+        </div>
+      `).join("");
+    }
+
+    function clearDeletedProfilesLog() {
+      ensureDeletedProfilesLogState();
+      if (db.deletedProfilesLog.length === 0) return;
+      if (!confirm("¿Limpiar toda la lista de perfiles borrados?")) return;
+      db.deletedProfilesLog = [];
+      safePersistLocalDB(true);
+      syncToCloud("room_update");
+      renderAdminDeletedUsersList();
+      renderAdminDashboard();
+    }
+
+    function openAdminSupermatchesScreen() {
+      renderAdminSupermatchesList();
+      showScreen("screen-admin-supermatches");
+    }
+
+    function renderAdminSupermatchesList() {
+      ensureSupermatchState();
+      const list = db.supermatches || [];
+      const subEl = document.getElementById("adm-supermatches-sub");
+      const listEl = document.getElementById("adm-supermatches-list");
+
+      if (subEl) {
+        subEl.textContent = `Total de Supermatches enviados: ${list.length}.`;
+      }
+      if (!listEl) return;
+
+      if (list.length === 0) {
+        listEl.innerHTML = "<p>Aún no se ha enviado ningún Supermatch.</p>";
+        return;
+      }
+
+      listEl.innerHTML = list.map(m => {
+        const sender = getUserById(m.fromId);
+        const target = getUserById(m.toId);
+        const senderName = sender ? sender.name : "Participante";
+        const targetName = target ? target.name : "Participante";
+        const mutual = isMutualSupermatch(m.fromId, m.toId);
+        return `
+          <div class="manage-item" style="margin-bottom: 6px;">
+            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+              ${sender?.photo ? `<img src="${sender.photo}" class="rank-avatar" alt="${escapeHtml(senderName)}" />` : ""}
+              <div style="min-width:0;">
+                <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(senderName)} → ${escapeHtml(targetName)}</div>
+                <div class="manage-meta">${m.createdAt ? `Hora: ${escapeHtml(m.createdAt)}` : "Supermatch registrado"}</div>
+              </div>
+            </div>
+            <span class="picker-badge ${mutual ? "done" : ""}">${mutual ? "⚡ Mutuo" : "⚡ Enviado"}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openAdminUsersScreen() {
+      renderAdminUsersList();
+      showScreen("screen-admin-users");
+    }
+
+    function renderAdminUsersList() {
+      const subEl = document.getElementById("adm-users-sub");
+      const usersManageEl = document.getElementById("adm-users-manage-list");
+      if (subEl) subEl.textContent = `Total de perfiles creados: ${db.users.length}`;
+      if (!usersManageEl) return;
+
+      if (db.users.length === 0) {
+        usersManageEl.innerHTML = "<p>No hay perfiles inscritos en este momento.</p>";
+        return;
+      }
+
+      usersManageEl.innerHTML = db.users.map(u => {
+        const isCouple = u.profileMode === "couple";
+        return `
+          <div class="manage-item" style="margin-bottom: 6px;">
+            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+              <img src="${u.photo}" class="rank-avatar" alt="${escapeHtml(u.name)}" />
+              <div style="min-width:0;">
+                <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${isCouple ? "👯 " : ""}${escapeHtml(u.name)}</div>
+                <div class="manage-meta">${isCouple ? "Pareja" : "Single"} · ${genderLabel(u.gender)} · Le va: ${prefLabel(u.pref)}${u.finishedRounds ? " · Votó" : ""}</div>
+                <div class="game-pills-row">
+                  <span class="game-status-icon ${u.optInGame1 ? "" : "off"}" title="1. Pintxito / Boda / Friendzone">🍢</span>
+                  <span class="game-status-icon ${u.optInBarra ? "" : "off"}" title="2. A la barra">🥃</span>
+                  <span class="game-status-icon ${u.optInSupermatch ? "" : "off"}" title="3. Supermatch">⚡</span>
+                  <span class="game-status-icon ${isCouple ? "" : "off"}" title="4. Parejas (${hasCompletedCoupleTest(u) ? "Test OK" : "Sin test"})">👯</span>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn-mini-danger" onclick="adminDeleteUser('${u.id}')">Borrar</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openAdminMissingScreen() {
+      renderAdminMissingList();
+      showScreen("screen-admin-missing");
+    }
+
+    function renderAdminMissingList() {
+      const g1Users = getGame1SignedUpUsers();
+      const missingUsers = g1Users.filter(u => !u.finishedRounds);
+      const subEl = document.getElementById("adm-missing-sub");
+      const listEl = document.getElementById("adm-missing-list");
+
+      if (subEl) {
+        subEl.textContent = `Faltan por responder: ${missingUsers.length} de ${g1Users.length} apuntad@s.`;
+      }
+      if (!listEl) return;
+
+      if (g1Users.length === 0) {
+        listEl.innerHTML = "<p>No hay perfiles apuntad@s al Juego 1 todavía.</p>";
+        return;
+      }
+      if (missingUsers.length === 0) {
+        listEl.innerHTML = "<p>¡Tod@s l@s apuntad@s han completado sus rondas!</p>";
+        return;
+      }
+
+      listEl.innerHTML = missingUsers.map(u => {
+        const assigned = getActiveRoundsCountForPlayer(u);
+        const badgeText = u.waitingNextCycle ? "Próximo ciclo" : "Pendiente";
+        return `
+          <div class="manage-item" style="margin-bottom: 6px;">
+            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+              <img src="${u.photo}" class="rank-avatar" alt="${escapeHtml(u.name)}" />
+              <div style="min-width:0;">
+                <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(u.name)}</div>
+                <div class="manage-meta">${genderLabel(u.gender)} · ${assigned} ${assigned === 1 ? "ronda" : "rondas"}</div>
+              </div>
+            </div>
+            <span class="picker-badge">${badgeText}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openAdminChupitosScreen() {
+      renderAdminChupitosList();
+      showScreen("screen-admin-chupitos");
+    }
+
+    function renderAdminChupitosList() {
+      ensureChupitoState();
+      const reqs = db.chupitoRequests || [];
+      const subEl = document.getElementById("adm-chupitos-sub");
+      const listEl = document.getElementById("adm-chupitos-list");
+
+      if (subEl) {
+        subEl.textContent = `Total de peticiones registradas: ${reqs.length}.`;
+      }
+      if (!listEl) return;
+
+      if (reqs.length === 0) {
+        listEl.innerHTML = "<p>Aún no se ha registrado ninguna petición de chupito.</p>";
+        return;
+      }
+
+      listEl.innerHTML = reqs.map(r => {
+        const sender = getUserById(r.fromId);
+        const target = getUserById(r.toId);
+        const senderName = sender ? sender.name : "Participante";
+        const targetName = target ? target.name : "Participante";
+        const isAccepted = r.status === "accepted";
+        return `
+          <div class="manage-item" style="margin-bottom: 6px;">
+            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+              ${sender?.photo ? `<img src="${sender.photo}" class="rank-avatar" alt="${escapeHtml(senderName)}" />` : ""}
+              <div style="min-width:0;">
+                <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(senderName)} → ${escapeHtml(targetName)}</div>
+                <div class="manage-meta">${r.createdAt ? `Enviada: ${escapeHtml(r.createdAt)}` : "Petición registrada"}${isAccepted && r.acceptedAt ? ` · Aceptada: ${escapeHtml(r.acceptedAt)}` : ""}</div>
+              </div>
+            </div>
+            <span class="picker-badge ${isAccepted ? "done" : ""}">${isAccepted ? "✅ Aceptada" : "⏳ Pendiente"}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function adminDeleteUser(userId) {
+      const target = db.users.find(u => u.id === userId);
+      const name = target ? target.name : "este perfil";
+      if (!confirm(`¿Borrar de forma definitiva el perfil "${name}"? Se quitará de A la barra y Supermatch, pero se conservará su puntuación en el ranking.`)) return;
+
+      removeUserCompletelyFromActiveGames(userId);
+      safePersistLocalDB(true);
+      syncToCloud("user_delete", userId);
+      syncToCloud("room_update");
+      refreshChupitoResultAreaIfDeleted();
+      renderAdminDashboard();
+      if (document.getElementById("screen-admin-users")?.classList.contains("active")) {
+        renderAdminUsersList();
+      }
+      if (document.getElementById("screen-admin-missing")?.classList.contains("active")) {
+        renderAdminMissingList();
+      }
+      if (document.getElementById("screen-admin-chupitos")?.classList.contains("active")) {
+        renderAdminChupitosList();
+      }
+      refreshHomeStatus();
+    }
+
+    function toggleRoundsOpen() {
+      db.roundsOpen = !db.roundsOpen;
+      if (db.roundsOpen) {
+        if (!db.cycleStartedAt || getCycleRemainingMs() <= 0) {
+          db.cycleStartedAt = Date.now();
+        }
+      }
+      safePersistLocalDB(true);
+      syncToCloud("room_update");
+      renderAdminDashboard();
+      refreshHomeStatus();
+    }
+
+    function promptResetPartyPin() {
+      const box = document.getElementById("reset-party-pin-box");
+      const input = document.getElementById("reset-party-pin-input");
+      const err = document.getElementById("reset-party-pin-err");
+      if (!box) return;
+      box.style.display = "block";
+      if (err) err.style.display = "none";
+      if (input) {
+        input.value = "";
+        input.focus();
+      }
+    }
+
+    function cancelResetPartyPin() {
+      const box = document.getElementById("reset-party-pin-box");
+      const input = document.getElementById("reset-party-pin-input");
+      const err = document.getElementById("reset-party-pin-err");
+      if (input) input.value = "";
+      if (err) err.style.display = "none";
+      if (box) box.style.display = "none";
+    }
+
+    function confirmResetPartyWithPin() {
+      const input = document.getElementById("reset-party-pin-input");
+      const err = document.getElementById("reset-party-pin-err");
+      const val = input ? input.value.trim() : "";
+      if (val !== ADMIN_PIN) {
+        if (err) err.style.display = "block";
+        return;
+      }
+      if (!confirm("¿Confirmas borrar TOD@S l@s inscrit@s, votos y el historial de competiciones anteriores?")) return;
+      ensureDeletedProfilesLogState();
+      const preservedDeletedLog = [...db.deletedProfilesLog];
+      db = defaultDB();
+      db.deletedProfilesLog = preservedDeletedLog;
+      deviceProfileIds = [];
+      activePlayerId = null;
+      saveDeviceProfiles();
+      saveDB();
+      cancelResetPartyPin();
+      renderAdminDashboard();
+      alert("Se ha borrado todo e historial.");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[m]));
+    }
+
+    // ========= OPCIÓN 2: A LA BARRA.......... =========
+    const MAX_CHUPITO_REQUESTS = 5;
+
+    function normalizeChupitoReadyArray(raw) {
+      if (!raw) return [];
+      if (Array.isArray(raw)) return raw.filter(Boolean);
+      return Object.entries(raw)
+        .filter(([, v]) => Boolean(v))
+        .map(([k]) => k);
+    }
+
+    function normalizeChupitoRequestsArray(raw) {
+      if (!raw) return [];
+      const list = Array.isArray(raw) ? raw : Object.values(raw);
+      return list
+        .filter(r => r && r.id && r.fromId && r.toId)
+        .map(r => ({
+          id: r.id,
+          fromId: r.fromId,
+          toId: r.toId,
+          status: r.status === "accepted" ? "accepted" : "pending",
+          createdAt: r.createdAt || "",
+          acceptedAt: r.acceptedAt || ""
+        }));
+    }
+
+    function ensureChupitoState() {
+      if (!Array.isArray(db.chupitoReadyIds)) db.chupitoReadyIds = [];
+      if (!Array.isArray(db.chupitoRequests)) db.chupitoRequests = [];
+    }
+
+    const PARTY_DRIVE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz8gG7MPDsc2-Os6KnR1nGFl0KkEEgdTqWIsR9saz0gXGc6yJ4vHWJh1Wsqb2iQyKI6/exec";
+    const MAX_TERRA_CHAT_MESSAGES = 150;
+    const MAX_PARTY_PHOTOS_IN_DB = 120;
+    const MAX_RAW_IMAGE_BYTES = 25 * 1024 * 1024;
+    let pendingPartyPhotosQueue = [];
+    let lastTerraChatSentAt = 0;
+    let lastDriveGallerySyncAt = 0;
+
+    function deduplicatePartyPhotos(list) {
+      const out = [];
+      const seenIds = new Set();
+      const seenNames = new Set();
+      const seenSigs = new Set();
+
+      (list || []).forEach(p => {
+        if (!p || !p.imageUrl) return;
+        const fid = String(p.driveId || "").trim();
+        const fname = String(p.fileName || "").trim().toLowerCase();
+        const sig = `${String(p.author || "").trim().toLowerCase()}|${String(p.createdAt || "").trim().toLowerCase()}|${String(p.caption || "").trim().toLowerCase()}`;
+
+        if (fid && seenIds.has(fid)) return;
+        if (fname && seenNames.has(fname)) return;
+        if (sig !== "||" && seenSigs.has(sig)) return;
+
+        if (fid) seenIds.add(fid);
+        if (fname) seenNames.add(fname);
+        if (sig !== "||") seenSigs.add(sig);
+        out.push(p);
+      });
+
+      return out;
+    }
+
+    function normalizePartyPhotosArray(raw) {
+      if (!raw) return [];
+      const list = Array.isArray(raw) ? raw : Object.values(raw);
+      const mapped = list
+        .filter(p => p && p.imageUrl)
+        .map(p => ({
+          id: p.id || ("ph_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
+          driveId: p.driveId || "",
+          fileName: p.fileName || "",
+          imageUrl: p.imageUrl,
+          fallbackUrls: Array.isArray(p.fallbackUrls) ? p.fallbackUrls : [],
+          viewUrl: p.viewUrl || p.imageUrl,
+          author: p.author || "Invitad@",
+          caption: p.caption || "",
+          createdAt: p.createdAt || "",
+          uploadedAtMs: Number(p.uploadedAtMs || 0)
+        }));
+      return deduplicatePartyPhotos(mapped);
+    }
+
+    function normalizeTerraChatArray(raw) {
+      if (!raw) return [];
+      const list = Array.isArray(raw) ? raw : Object.values(raw);
+      return list
+        .filter(m => m && m.text)
+        .map(m => ({
+          id: m.id || ("msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
+          senderId: m.senderId || "",
+          senderName: m.senderName || "Invitad@",
+          senderPhoto: m.senderPhoto || "",
+          text: String(m.text || "").slice(0, 200),
+          createdAt: m.createdAt || ""
+        }))
+        .slice(-MAX_TERRA_CHAT_MESSAGES);
+    }
+
+    function ensurePartyMediaState() {
+      if (!Array.isArray(db.partyPhotos)) db.partyPhotos = [];
+      if (!Array.isArray(db.terraChat)) db.terraChat = [];
+    }
+
+    function triggerQuickCameraPhoto() {
+      if (!ensurePartyGamesEnabledOrAlert("subir fotos")) return;
+      if (!ensureDeviceProfileOrAlert("subir fotos")) return;
+      openPartyPhotosScreen();
+      setTimeout(() => {
+        const cam = document.getElementById("party-photo-camera-input");
+        if (cam) cam.click();
+      }, 80);
+    }
+
+    let isSyncingDriveGallery = false;
+
+    function openPartyPhotosScreen() {
+      if (!ensurePartyGamesEnabledOrAlert("entrar en 5. FOTOS")) return;
+      ensurePartyMediaState();
+      if (!ensureDeviceProfileOrAlert("entrar en 5. FOTOS")) return;
+      const statusEl = document.getElementById("party-photo-status");
+      if (statusEl) statusEl.style.display = "none";
+      updatePartyPhotoUploadUI();
+      renderPartyGallery();
+      showScreen("screen-fotos");
+      syncPartyGalleryFromDrive(false);
+    }
+
+    function formatPhotoDateTimeStamp(dateObj = new Date()) {
+      const pad = n => String(n).padStart(2, "0");
+      const yyyy = dateObj.getFullYear();
+      const mm = pad(dateObj.getMonth() + 1);
+      const dd = pad(dateObj.getDate());
+      const hh = pad(dateObj.getHours());
+      const min = pad(dateObj.getMinutes());
+      const ss = pad(dateObj.getSeconds());
+      return `${yyyy}-${mm}-${dd}_${hh}-${min}-${ss}`;
+    }
+
+    function buildPartyPhotoFileName(profileName, dateObj = new Date()) {
+      const safeName = String(profileName || "Invitado")
+        .trim()
+        .replace(/[\\/:*?"<>|]+/g, "")
+        .replace(/[^\p{L}\p{N}_-]+/gu, "_")
+        .replace(/_+/g, "_")
+        .replace(/^_+|_+$/g, "");
+      const stamp = formatPhotoDateTimeStamp(dateObj);
+      return `${safeName || "Invitado"}_${stamp}.jpg`;
+    }
+
+    function parseDriveFileNameMeta(fileName) {
+      const rawName = String(fileName || "");
+      const baseNoExt = rawName.replace(/\.[a-zA-Z0-9]+$/, "");
+      const mUnderscore = baseNoExt.match(/^(.+?)_(\d{4}-\d{2}-\d{2})_(\d{2}[-:]\d{2}(?:[-:]\d{2})?)$/);
+      if (mUnderscore) {
+        const author = mUnderscore[1].replace(/_/g, " ").trim() || "Google Drive";
+        const datePart = mUnderscore[2];
+        const timePart = mUnderscore[3].replace(/-/g, ":");
+        return { author, timeStr: `${datePart} ${timePart}` };
+      }
+      const mNew = baseNoExt.match(/^(.+?)&&(\d{4}-\d{2}-\d{2})[_T ](\d{2}[-:]\d{2}(?:[-:]\d{2})?)$/);
+      if (mNew) {
+        const author = mNew[1].replace(/_/g, " ").trim() || "Google Drive";
+        const datePart = mNew[2];
+        const timePart = mNew[3].replace(/-/g, ":");
+        return { author, timeStr: `${datePart} ${timePart}` };
+      }
+      const mOld = rawName.match(/^kokoli_(\d+)_([^.]+)\.[a-zA-Z0-9]+$/);
+      let author = "Google Drive";
+      let timeStr = "Google Drive";
+      if (mOld) {
+        const ts = Number(mOld[1]);
+        const safeAuthor = decodeURIComponent(mOld[2].replace(/_/g, " ")).trim();
+        if (safeAuthor) author = safeAuthor;
+        if (!Number.isNaN(ts) && ts > 0) {
+          timeStr = new Date(ts).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" });
+        }
+      } else if (rawName) {
+        author = rawName;
+      }
+      return { author, timeStr };
+    }
+
+    function getPhotoTimestampMs(photo) {
+      if (!photo) return 0;
+      if (Number(photo.uploadedAtMs) > 0) return Number(photo.uploadedAtMs);
+      const idMatch = String(photo.id || "").match(/ph_(\d+)/);
+      if (idMatch) return Number(idMatch[1]);
+      return 0;
+    }
+
+    function sortPartyPhotosNewestFirst(photos) {
+      return [...(photos || [])].sort((a, b) => {
+        const diff = getPhotoTimestampMs(b) - getPhotoTimestampMs(a);
+        if (diff !== 0) return diff;
+        return Number(a._order || 0) - Number(b._order || 0);
+      });
+    }
+
+    function safePersistLocalDB(compactPhotosForStorage = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        return true;
+      } catch (err) {
+        if (!compactPhotosForStorage) return false;
+        const driveOnlyOrTrimmed = (db.partyPhotos || [])
+          .filter(p => p && p.driveId && !String(p.imageUrl || "").startsWith("data:"))
+          .slice(0, 60);
+        const backupPhotos = db.partyPhotos;
+        try {
+          db.partyPhotos = driveOnlyOrTrimmed;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+          db.partyPhotos = backupPhotos;
+          return true;
+        } catch (err2) {
+          db.partyPhotos = backupPhotos;
+          try {
+            const slimDb = {
+              ...db,
+              partyPhotos: []
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(slimDb));
+          } catch {}
+          return false;
+        }
+      }
+    }
+
+    function normalizeDriveListResponse(data) {
+      if (!data) return null;
+      if (Array.isArray(data.files)) return data.files;
+      if (Array.isArray(data.photos)) return data.photos;
+      if (Array.isArray(data.items)) return data.items;
+      if (data.data) {
+        if (Array.isArray(data.data.files)) return data.data.files;
+        if (Array.isArray(data.data.photos)) return data.data.photos;
+        if (Array.isArray(data.data.items)) return data.data.items;
+      }
+      return null;
+    }
+
+    function buildDriveImageUrls(fileObj, fid) {
+      const candidates = [];
+      if (fileObj && fileObj.imageUrl) candidates.push(String(fileObj.imageUrl));
+      if (fileObj && fileObj.thumbnailUrl) candidates.push(String(fileObj.thumbnailUrl));
+      if (fileObj && fileObj.downloadUrl) candidates.push(String(fileObj.downloadUrl));
+      if (fid) {
+        candidates.push(`https://lh3.googleusercontent.com/d/${fid}=w1600`);
+        candidates.push(`https://drive.google.com/thumbnail?id=${fid}&sz=w1600`);
+        candidates.push(`https://drive.google.com/uc?export=view&id=${fid}`);
+      }
+      const unique = [...new Set(candidates.filter(Boolean))];
+      return {
+        imageUrl: unique[0] || "",
+        fallbackUrls: unique.slice(1),
+        viewUrl: (fileObj && fileObj.viewUrl) || (fid ? `https://drive.google.com/file/d/${fid}/view` : (unique[0] || ""))
+      };
+    }
+
+    async function syncPartyGalleryFromDrive(showFeedback = false) {
+      ensurePartyMediaState();
+      if (isSyncingDriveGallery) return;
+      const nowSync = Date.now();
+      if (!showFeedback && nowSync - lastDriveGallerySyncAt < 20000) return;
+      lastDriveGallerySyncAt = nowSync;
+      isSyncingDriveGallery = true;
+
+      const btn = document.getElementById("btn-sync-drive-gallery");
+      const statusEl = document.getElementById("party-photo-status");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳ Sincronizando...";
+      }
+      if (showFeedback && statusEl) {
+        statusEl.style.display = "block";
+        statusEl.textContent = "Consultando fotos de la carpeta en Google Drive...";
+      }
+
+      try {
+        const sep = PARTY_DRIVE_SCRIPT_URL.includes("?") ? "&" : "?";
+        const resp = await fetchWithTimeout(`${PARTY_DRIVE_SCRIPT_URL}${sep}action=list&_t=${Date.now()}`, {
+          method: "GET"
+        }, 12000);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const rawFiles = normalizeDriveListResponse(data);
+
+        if (Array.isArray(rawFiles)) {
+          const existingList = Array.isArray(db.partyPhotos) ? db.partyPhotos : [];
+          const existingByDriveId = new Map();
+          const existingByFileName = new Map();
+          existingList.forEach(p => {
+            if (p.driveId) existingByDriveId.set(p.driveId, p);
+            if (p.fileName) existingByFileName.set(String(p.fileName).toLowerCase(), p);
+          });
+
+          const driveSyncedPhotos = [];
+          rawFiles.forEach((f, idx) => {
+            if (!f) return;
+            const fid = String(f.id || f.driveId || f.fileId || "").trim();
+            const fname = String(f.name || f.fileName || f.title || "").trim();
+            const prev = (fid && existingByDriveId.get(fid)) || (fname && existingByFileName.get(fname.toLowerCase())) || null;
+            const urlBundle = buildDriveImageUrls(f, fid);
+            if (!urlBundle.imageUrl && !(prev && prev.imageUrl)) return;
+
+            const meta = parseDriveFileNameMeta(fname);
+            const createdMs = f.createdTime ? Date.parse(f.createdTime) : (f.uploadedAtMs ? Number(f.uploadedAtMs) : 0);
+            const finalTs = (!Number.isNaN(createdMs) && createdMs > 0)
+              ? createdMs
+              : (prev ? getPhotoTimestampMs(prev) : (Date.now() - idx * 1000));
+
+            const mergedFallbacks = [
+              ...urlBundle.fallbackUrls,
+              ...(prev && Array.isArray(prev.fallbackUrls) ? prev.fallbackUrls : []),
+              ...(prev && prev.imageUrl ? [prev.imageUrl] : [])
+            ].filter((u, i, arr) => u && u !== urlBundle.imageUrl && arr.indexOf(u) === i);
+
+            driveSyncedPhotos.push({
+              id: (prev && prev.id) || (fid ? `drive_${fid}` : `ph_${finalTs}_${idx}`),
+              driveId: fid || (prev && prev.driveId) || "",
+              fileName: fname || (prev && prev.fileName) || "",
+              imageUrl: urlBundle.imageUrl || (prev && prev.imageUrl) || "",
+              fallbackUrls: mergedFallbacks,
+              viewUrl: urlBundle.viewUrl || (prev && prev.viewUrl) || "",
+              author: (f.author && String(f.author).trim()) || (prev && prev.author && prev.author !== "Google Drive" ? prev.author : meta.author),
+              caption: (f.caption && String(f.caption).trim()) || (prev && prev.caption) || "",
+              createdAt: (f.createdAt && String(f.createdAt).trim()) || (prev && prev.createdAt) || meta.timeStr,
+              uploadedAtMs: finalTs,
+              _order: idx
+            });
+          });
+
+          const seenDriveIds = new Set(driveSyncedPhotos.map(p => p.driveId).filter(Boolean));
+          const seenFileNames = new Set(driveSyncedPhotos.map(p => String(p.fileName || "").toLowerCase()).filter(Boolean));
+          const localOnlyPhotos = existingList.filter(p => {
+            if (!p || !p.imageUrl) return false;
+            if (p.driveId && seenDriveIds.has(p.driveId)) return false;
+            if (p.fileName && seenFileNames.has(String(p.fileName).toLowerCase())) return false;
+            return true;
+          });
+
+          const combined = deduplicatePartyPhotos([...driveSyncedPhotos, ...localOnlyPhotos]);
+          db.partyPhotos = sortPartyPhotosNewestFirst(combined).slice(0, MAX_PARTY_PHOTOS_IN_DB);
+          safePersistLocalDB(true);
+          renderPartyGallery();
+          refreshHomeStatus();
+
+          if (showFeedback && statusEl) {
+            statusEl.style.display = "block";
+            statusEl.textContent = `Galería sincronizada con Google Drive (${db.partyPhotos.length} ${db.partyPhotos.length === 1 ? "foto" : "fotos"}).`;
+          }
+        } else if (showFeedback && statusEl) {
+          statusEl.style.display = "block";
+          statusEl.textContent = `Mostrando ${db.partyPhotos.length} ${db.partyPhotos.length === 1 ? "foto" : "fotos"} de la galería.`;
+        }
+      } catch (err) {
+        if (showFeedback && statusEl) {
+          statusEl.style.display = "block";
+          statusEl.textContent = `Mostrando ${db.partyPhotos.length} ${db.partyPhotos.length === 1 ? "foto" : "fotos"} (sin conexión directa al listado de Drive).`;
+        }
+      } finally {
+        isSyncingDriveGallery = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "🔄 Actualizar";
+        }
+      }
+    }
+
+    function compressImageFileToDataUrl(file, maxDim = 1280, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        if (!file) {
+          reject(new Error("Archivo no válido"));
+          return;
+        }
+        if (file.size && file.size > MAX_RAW_IMAGE_BYTES) {
+          reject(new Error("La imagen supera el tamaño máximo permitido (25 MB)"));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("No se pudo leer la imagen"));
+        reader.onload = ev => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Formato de imagen no compatible"));
+          img.onload = () => {
+            let w = img.width || maxDim;
+            let h = img.height || maxDim;
+            if (w > h && w > maxDim) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else if (h >= w && h > maxDim) {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            try {
+              const out = canvas.toDataURL("image/jpeg", quality);
+              resolve(out);
+            } catch (e) {
+              reject(e);
+            }
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePartyPhotoSelected(e) {
+      const files = Array.from((e && e.target && e.target.files) || []);
+      const statusEl = document.getElementById("party-photo-status");
+      if (files.length === 0) return;
+
+      if (statusEl) {
+        statusEl.style.display = "block";
+        statusEl.textContent = files.length > 1
+          ? `Preparando ${files.length} imágenes...`
+          : "Preparando imagen...";
+      }
+
+      const processed = [];
+      let failedCount = 0;
+      for (const file of files) {
+        try {
+          const dataUrl = await compressImageFileToDataUrl(file, 1280, 0.78);
+          processed.push({
+            dataUrl,
+            originalName: file.name || "foto.jpg"
+          });
+        } catch (err) {
+          failedCount++;
+        }
+      }
+
+      if (e && e.target) e.target.value = "";
+
+      if (processed.length === 0) {
+        if (statusEl) {
+          statusEl.style.display = "block";
+          statusEl.textContent = "No se pudo procesar ninguna imagen seleccionada.";
+        }
+        updatePartyPhotoUploadUI();
+        return;
+      }
+
+      pendingPartyPhotosQueue = processed;
+      if (statusEl) {
+        if (failedCount > 0) {
+          statusEl.style.display = "block";
+          statusEl.textContent = `${processed.length} listas para subir (${failedCount} descartadas por formato/tamaño).`;
+        } else {
+          statusEl.style.display = "none";
+        }
+      }
+      updatePartyPhotoUploadUI();
+    }
+
+    function updatePartyPhotoUploadUI() {
+      const composerWrap = document.getElementById("party-photo-composer-wrap");
+      const queueInfo = document.getElementById("party-photo-queue-info");
+      const previewWrap = document.getElementById("party-photo-preview-wrap");
+      const previewImg = document.getElementById("party-photo-preview-img");
+      const uploadBtn = document.getElementById("btn-upload-party-photo");
+
+      const count = pendingPartyPhotosQueue.length;
+      if (!composerWrap || !previewWrap || !previewImg || !uploadBtn) return;
+
+      if (count === 0) {
+        composerWrap.style.display = "none";
+        previewWrap.style.display = "none";
+        previewImg.src = "";
+        if (queueInfo) queueInfo.style.display = "none";
+        uploadBtn.disabled = true;
+        uploadBtn.textContent = "☁️ Subir imagen";
+        return;
+      }
+
+      composerWrap.style.display = "block";
+      previewWrap.style.display = "block";
+      previewImg.src = pendingPartyPhotosQueue[0].dataUrl;
+      uploadBtn.disabled = false;
+
+      if (count > 1) {
+        if (queueInfo) {
+          queueInfo.style.display = "block";
+          queueInfo.textContent = `${count} imágenes seleccionadas (mostrando vista previa de la 1ª)`;
+        }
+        uploadBtn.textContent = `☁️ Subir ${count} imágenes`;
+      } else {
+        if (queueInfo) queueInfo.style.display = "none";
+        uploadBtn.textContent = "☁️ Subir imagen";
+      }
+    }
+
+    function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      return fetch(url, { ...options, signal: controller.signal })
+        .finally(() => clearTimeout(timer));
+    }
+
+    async function uploadPartyPhotoToDrive() {
+      if (!ensurePartyGamesEnabledOrAlert("subir fotos")) return;
+      ensurePartyMediaState();
+      if (!ensureDeviceProfileOrAlert("subir fotos")) return;
+      const actor = getActiveProfile();
+      if (!actor) return;
+
+      if (pendingPartyPhotosQueue.length === 0) {
+        alert("Primero saca una foto o elige una o varias imágenes de tu galería.");
+        return;
+      }
+
+      const uploadBtn = document.getElementById("btn-upload-party-photo");
+      const statusEl = document.getElementById("party-photo-status");
+      const queueToUpload = [...pendingPartyPhotosQueue];
+
+      if (uploadBtn) uploadBtn.disabled = true;
+      if (statusEl) statusEl.style.display = "block";
+
+      let uploadedCount = 0;
+      const errors = [];
+
+      for (let i = 0; i < queueToUpload.length; i++) {
+        const item = queueToUpload[i];
+        const base64Data = item.dataUrl.includes(",") ? item.dataUrl.split(",")[1] : item.dataUrl;
+        const nowObj = new Date(Date.now() + i * 1000);
+        const fileName = buildPartyPhotoFileName(actor.name, nowObj);
+
+        if (uploadBtn) {
+          uploadBtn.textContent = queueToUpload.length > 1
+            ? `⏳ Subiendo ${i + 1}/${queueToUpload.length}...`
+            : "⏳ Subiendo a Drive...";
+        }
+        if (statusEl) {
+          statusEl.textContent = queueToUpload.length > 1
+            ? `Subiendo foto ${i + 1} de ${queueToUpload.length} a tu carpeta de Google Drive...`
+            : "Subiendo foto a tu carpeta de Google Drive...";
+        }
+
+        try {
+          const response = await fetchWithTimeout(PARTY_DRIVE_SCRIPT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              fileName,
+              mimeType: "image/jpeg",
+              base64: base64Data,
+              author: actor.name,
+              caption: "",
+              createdAt: nowObj.toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })
+            })
+          }, 15000);
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          let data = null;
+          try {
+            data = await response.json();
+          } catch {
+            data = null;
+          }
+
+          if (data && data.ok === false) {
+            throw new Error(data.error || "Error devuelto por Google Drive");
+          }
+
+          const driveId = (data && (data.id || data.fileId || data.driveId)) || "";
+          const urlBundle = buildDriveImageUrls(data || {}, driveId);
+          const finalImageUrl = urlBundle.imageUrl || item.dataUrl;
+          const finalFallbacks = [
+            ...urlBundle.fallbackUrls,
+            ...(finalImageUrl !== item.dataUrl ? [item.dataUrl] : [])
+          ];
+          const finalViewUrl = urlBundle.viewUrl || "";
+
+          const newPhoto = {
+            id: "ph_" + nowObj.getTime() + "_" + i + "_" + Math.random().toString(36).slice(2, 6),
+            driveId,
+            fileName,
+            imageUrl: finalImageUrl,
+            fallbackUrls: finalFallbacks,
+            viewUrl: finalViewUrl,
+            author: actor.name,
+            caption: "",
+            createdAt: nowObj.toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }),
+            uploadedAtMs: nowObj.getTime()
+          };
+
+          db.partyPhotos = sortPartyPhotosNewestFirst(deduplicatePartyPhotos([newPhoto, ...(db.partyPhotos || [])])).slice(0, MAX_PARTY_PHOTOS_IN_DB);
+          uploadedCount++;
+        } catch (err) {
+          errors.push(`Foto ${i + 1}: ${err && err.message ? err.message : "error de red"}`);
+        }
+      }
+
+      if (uploadedCount > 0) {
+        safePersistLocalDB(true);
+        syncToCloud("room_update");
+        renderPartyGallery();
+        refreshHomeStatus();
+      }
+
+      if (errors.length === 0) {
+        pendingPartyPhotosQueue = [];
+        updatePartyPhotoUploadUI();
+        if (statusEl) {
+          statusEl.style.display = "block";
+          statusEl.textContent = uploadedCount > 1
+            ? `✅ ¡${uploadedCount} fotos subidas a Google Drive y añadidas a la galería!`
+            : "✅ ¡Foto subida a Google Drive y añadida a la galería!";
+        }
+      } else {
+        pendingPartyPhotosQueue = queueToUpload.slice(uploadedCount);
+        updatePartyPhotoUploadUI();
+        if (statusEl) {
+          statusEl.style.display = "block";
+          statusEl.textContent = uploadedCount > 0
+            ? `Subidas ${uploadedCount}/${queueToUpload.length}. Fallaron: ${errors.join(" · ")}`
+            : `No se pudo subir a Drive (${errors.join(" · ")}). Comprueba la conexión o el script de Drive.`;
+        }
+      }
+    }
+
+    let partyGalleryViewMode = "grid4";
+    let partyGalleryAuthorFilter = "all";
+    let currentLightboxPhotos = [];
+    let currentLightboxIndex = -1;
+
+    function setPartyGalleryMode(mode) {
+      partyGalleryViewMode = mode === "cards" ? "cards" : "grid4";
+      const btn4 = document.getElementById("btn-gal-mode-grid4");
+      const btnC = document.getElementById("btn-gal-mode-cards");
+      if (btn4) btn4.classList.toggle("active", partyGalleryViewMode === "grid4");
+      if (btnC) btnC.classList.toggle("active", partyGalleryViewMode === "cards");
+      renderPartyGallery();
+    }
+
+    function onPartyGalleryFilterChange() {
+      const sel = document.getElementById("party-gallery-author-filter");
+      partyGalleryAuthorFilter = sel ? sel.value : "all";
+      renderPartyGallery();
+    }
+
+    function getFilteredPartyPhotos() {
+      ensurePartyMediaState();
+      const sorted = sortPartyPhotosNewestFirst(deduplicatePartyPhotos(db.partyPhotos || []));
+      if (!partyGalleryAuthorFilter || partyGalleryAuthorFilter === "all") return sorted;
+      return sorted.filter(p => String(p.author || "").trim() === partyGalleryAuthorFilter);
+    }
+
+    function syncPartyGalleryAuthorFilterOptions(allPhotos) {
+      const sel = document.getElementById("party-gallery-author-filter");
+      if (!sel) return;
+      const authors = [...new Set((allPhotos || []).map(p => String(p.author || "").trim()).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, "es"));
+
+      const prev = partyGalleryAuthorFilter;
+      let html = `<option value="all">Todas (${allPhotos.length})</option>`;
+      authors.forEach(author => {
+        const count = allPhotos.filter(p => String(p.author || "").trim() === author).length;
+        html += `<option value="${escapeHtml(author)}">${escapeHtml(author)} (${count})</option>`;
+      });
+      sel.innerHTML = html;
+      if (prev !== "all" && authors.includes(prev)) {
+        sel.value = prev;
+      } else {
+        partyGalleryAuthorFilter = "all";
+        sel.value = "all";
+      }
+    }
+
+    function handleGalleryImageError(imgEl, photoId) {
+      if (!imgEl || imgEl.dataset.fallbackDone === "1") return;
+      imgEl.dataset.fallbackDone = "1";
+      const photo = (db.partyPhotos || []).find(p => p.id === photoId);
+      if (photo && Array.isArray(photo.fallbackUrls) && photo.fallbackUrls.length > 0) {
+        const nextUrl = photo.fallbackUrls.shift();
+        if (nextUrl && nextUrl !== imgEl.src) {
+          imgEl.src = nextUrl;
+          imgEl.dataset.fallbackDone = "0";
+          return;
+        }
+      }
+      imgEl.style.display = "none";
+      if (imgEl.parentElement && !imgEl.parentElement.querySelector(".photo-broken-placeholder")) {
+        const ph = document.createElement("div");
+        ph.className = "photo-broken-placeholder";
+        ph.style.cssText = "width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:0.72rem;color:var(--muted);padding:6px;text-align:center;";
+        ph.textContent = "📷 Imagen en Drive";
+        imgEl.parentElement.appendChild(ph);
+      }
+    }
+
+    function renderPartyGallery() {
+      ensurePartyMediaState();
+      const listEl = document.getElementById("party-gallery-list");
+      const titleEl = document.getElementById("party-gallery-title");
+      if (!listEl) return;
+
+      const allPhotos = sortPartyPhotosNewestFirst(deduplicatePartyPhotos(db.partyPhotos || []));
+      syncPartyGalleryAuthorFilterOptions(allPhotos);
+      const photos = getFilteredPartyPhotos();
+
+      if (titleEl) {
+        titleEl.textContent = partyGalleryAuthorFilter === "all"
+          ? `Galería de la fiesta (${allPhotos.length})`
+          : `Galería de ${partyGalleryAuthorFilter} (${photos.length} de ${allPhotos.length})`;
+      }
+
+      if (photos.length === 0) {
+        listEl.innerHTML = allPhotos.length === 0
+          ? "<p>Aún no hay fotos subidas. ¡Sé el primero en sacar una o elegir de tu galería!</p>"
+          : "<p>No hay fotos de esta persona con el filtro actual.</p>";
+        return;
+      }
+
+      const isCards = partyGalleryViewMode === "cards";
+      listEl.className = isCards ? "party-gallery-grid mode-cards" : "party-gallery-grid";
+
+      if (!isCards) {
+        listEl.innerHTML = photos.map((p, idx) => `
+          <div class="party-photo-tile" onclick="openPhotoLightboxByIndex(${idx})">
+            <img src="${p.imageUrl}" alt="${escapeHtml(p.author || "Foto")}" loading="lazy" onerror="handleGalleryImageError(this, '${p.id}')" />
+            <div class="party-photo-tile-badge">${escapeHtml(p.author || "Invitad@")}</div>
+          </div>
+        `).join("");
+        return;
+      }
+
+      listEl.innerHTML = photos.map((p, idx) => `
+        <div class="party-photo-card">
+          <img src="${p.imageUrl}" alt="${escapeHtml(p.author || "Foto")}" loading="lazy" onclick="openPhotoLightboxByIndex(${idx})" onerror="handleGalleryImageError(this, '${p.id}')" />
+          <div class="party-photo-meta">
+            <div class="party-photo-author">${escapeHtml(p.author || "Invitad@")}</div>
+            ${p.caption ? `<div class="party-photo-caption">${escapeHtml(p.caption)}</div>` : ""}
+            <div class="party-photo-time">${escapeHtml(p.createdAt || "")}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openPhotoLightboxByIndex(idx) {
+      const photos = getFilteredPartyPhotos();
+      if (!photos || photos.length === 0) return;
+      const safeIdx = Math.max(0, Math.min(idx, photos.length - 1));
+      currentLightboxPhotos = photos;
+      currentLightboxIndex = safeIdx;
+      renderPhotoLightbox();
+    }
+
+    function renderPhotoLightbox() {
+      const modal = document.getElementById("photo-lightbox-modal");
+      const img = document.getElementById("photo-lightbox-img");
+      const meta = document.getElementById("photo-lightbox-meta");
+      const counter = document.getElementById("photo-lightbox-counter");
+      const prevBtn = document.getElementById("btn-lb-prev");
+      const nextBtn = document.getElementById("btn-lb-next");
+
+      const photo = currentLightboxPhotos[currentLightboxIndex];
+      if (!modal || !img || !meta || !photo) return;
+
+      img.dataset.fallbackDone = "0";
+      img.style.display = "block";
+      img.src = photo.imageUrl;
+      if (counter) {
+        counter.textContent = `${currentLightboxIndex + 1} / ${currentLightboxPhotos.length}`;
+      }
+      meta.innerHTML = `
+        <div>${escapeHtml(photo.author || "Invitad@")} · ${escapeHtml(photo.createdAt || "")}</div>
+        ${photo.caption ? `<div style="color:var(--accent-2); font-weight:600; margin-top:4px;">${escapeHtml(photo.caption)}</div>` : ""}
+      `;
+      if (prevBtn) prevBtn.disabled = currentLightboxIndex <= 0;
+      if (nextBtn) nextBtn.disabled = currentLightboxIndex >= currentLightboxPhotos.length - 1;
+      modal.classList.add("show");
+    }
+
+    function navigatePhotoLightbox(delta) {
+      const nextIdx = currentLightboxIndex + delta;
+      if (nextIdx < 0 || nextIdx >= currentLightboxPhotos.length) return;
+      currentLightboxIndex = nextIdx;
+      renderPhotoLightbox();
+    }
+
+    function openPhotoLightbox(url, author, createdAt, caption) {
+      currentLightboxPhotos = [{ imageUrl: url, author, createdAt, caption }];
+      currentLightboxIndex = 0;
+      renderPhotoLightbox();
+    }
+
+    function closePhotoLightbox() {
+      const modal = document.getElementById("photo-lightbox-modal");
+      if (modal) modal.classList.remove("show");
+      currentLightboxPhotos = [];
+      currentLightboxIndex = -1;
+    }
+
+    function clearPartyPhotosFromAdmin() {
+      ensurePartyMediaState();
+      if ((db.partyPhotos || []).length === 0) return;
+      if (!confirm("¿Borrar la galería de fotos visible en la app? (Las fotos ya subidas a tu carpeta de Google Drive no se borran).")) return;
+      db.partyPhotos = [];
+      safePersistLocalDB(true);
+      syncToCloud("room_update");
+      renderAdminDashboard();
+      renderPartyGallery();
+      refreshHomeStatus();
+    }
+
+    // ========= 6. CHAT DE TERRA =========
+    function openTerraChatScreen() {
+      if (!ensurePartyGamesEnabledOrAlert("entrar en 6. CHAT de TERRA")) return;
+      ensurePartyMediaState();
+      if (!ensureDeviceProfileOrAlert("entrar en 6. CHAT de TERRA")) return;
+      const actor = getActiveProfile();
+      const idEl = document.getElementById("terra-chat-identity");
+      const errEl = document.getElementById("terra-chat-err");
+      if (idEl && actor) {
+        idEl.textContent = `Escribiendo como ${actor.name} · Chat en vivo de la fiesta.`;
+      }
+      if (errEl) errEl.style.display = "none";
+      renderTerraChatMessages();
+      showScreen("screen-terra-chat");
+    }
+
+    function renderTerraChatMessages() {
+      ensurePartyMediaState();
+      const box = document.getElementById("terra-chat-messages");
+      if (!box) return;
+      const active = getActiveProfile();
+      const msgs = db.terraChat || [];
+
+      if (msgs.length === 0) {
+        box.innerHTML = `<p style="text-align:center; padding: 18px 8px;">Aún no hay mensajes en el Chat de Terra. ¡Rompe el hielo!</p>`;
+        return;
+      }
+
+      box.innerHTML = msgs.map(m => {
+        const isMine = Boolean(active && m.senderId === active.id);
+        return `
+          <div class="terra-msg-item ${isMine ? "mine" : ""}">
+            <div class="terra-msg-head">
+              <span class="terra-msg-author">
+                ${m.senderPhoto ? `<img src="${m.senderPhoto}" class="terra-msg-avatar" alt="${escapeHtml(m.senderName)}" />` : ""}
+                ${escapeHtml(m.senderName || "Invitad@")}${isMine ? " (tú)" : ""}
+              </span>
+              <span>${escapeHtml(m.createdAt || "")}</span>
+            </div>
+            <div class="terra-msg-text">${escapeHtml(m.text)}</div>
+          </div>
+        `;
+      }).join("");
+
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendTerraChatMessage() {
+      if (!ensurePartyGamesEnabledOrAlert("enviar mensajes")) return;
+      ensurePartyMediaState();
+      if (!ensureDeviceProfileOrAlert("enviar mensajes")) return;
+      const actor = getActiveProfile();
+      const input = document.getElementById("terra-chat-input");
+      const errEl = document.getElementById("terra-chat-err");
+      if (!actor || !input) return;
+
+      const nowMs = Date.now();
+      if (nowMs - lastTerraChatSentAt < 1200) {
+        if (errEl) {
+          errEl.textContent = "Espera un segundo antes de enviar otro mensaje.";
+          errEl.style.display = "block";
+        }
+        return;
+      }
+
+      const text = input.value.trim().slice(0, 200);
+      if (!text) return;
+
+      if (errEl) errEl.style.display = "none";
+      lastTerraChatSentAt = nowMs;
+
+      const msg = {
+        id: "msg_" + nowMs + "_" + Math.random().toString(36).slice(2, 6),
+        senderId: actor.id,
+        senderName: actor.name,
+        senderPhoto: actor.photo || "",
+        text,
+        createdAt: new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })
+      };
+
+      db.terraChat = [...(db.terraChat || []), msg].slice(-MAX_TERRA_CHAT_MESSAGES);
+      input.value = "";
+      safePersistLocalDB(true);
+      syncToCloud("room_update");
+      renderTerraChatMessages();
+      refreshHomeStatus();
+    }
+
+    function clearTerraChatFromAdmin() {
+      ensurePartyMediaState();
+      if ((db.terraChat || []).length === 0) return;
+      if (!confirm("¿Borrar todos los mensajes del Chat de Terra?")) return;
+      db.terraChat = [];
+      safePersistLocalDB(true);
+      syncToCloud("room_update");
+      renderAdminDashboard();
+      renderTerraChatMessages();
+      refreshHomeStatus();
+    }
+
+    // ========= SUPERMATCH (JUEGO 3) =========
+    const MAX_SUPERMATCHES_PER_USER = 5;
+    let supermatchSheetIndex = 0;
+    let supermatchTouchStartX = 0;
+    let supermatchTouchStartY = 0;
+    let currentSupermatchDetailUserId = null;
+
+    function normalizeSupermatchesArray(raw) {
+      if (!raw) return [];
+      const list = Array.isArray(raw) ? raw : Object.values(raw);
+      return list
+        .filter(m => m && m.fromId && m.toId)
+        .map(m => ({
+          id: m.id || ("sm_" + m.fromId + "_" + m.toId),
+          fromId: m.fromId,
+          toId: m.toId,
+          createdAt: m.createdAt || ""
+        }));
+    }
+
+    function ensureSupermatchState() {
+      if (!Array.isArray(db.supermatches)) db.supermatches = [];
+    }
+
+    function getUserById(id) {
+      return db.users.find(u => u.id === id) || null;
+    }
+
+    function getSupermatchCandidatesFor(player) {
+      if (!player) return [];
+      return db.users.filter(other => {
+        if (other.id === player.id) return false;
+        if (!other.optInSupermatch) return false;
+        if (player.pref === "T") return true;
+        return other.gender === player.pref;
+      });
+    }
+
+    function getSentSupermatchesFrom(playerId) {
+      ensureSupermatchState();
+      return (db.supermatches || []).filter(m => m.fromId === playerId);
+    }
+
+    function hasSentSupermatchTo(fromId, toId) {
+      ensureSupermatchState();
+      return (db.supermatches || []).some(m => m.fromId === fromId && m.toId === toId);
+    }
+
+    function isMutualSupermatch(userAId, userBId) {
+      return hasSentSupermatchTo(userAId, userBId) && hasSentSupermatchTo(userBId, userAId);
+    }
+
+    function openSupermatchScreen() {
+      if (!ensurePartyGamesEnabledOrAlert("entrar en Supermatch")) return;
+      if (!ensureDeviceProfileOrAlert("jugar a Supermatch")) return;
+      ensureSupermatchState();
+      const active = getActiveProfile();
+      if (!active) return;
+      if (!active.optInSupermatch) {
+        alert("Marca el tick de «3. Supermatch» en tu perfil para poder jugar.");
+        return;
+      }
+
+      const fb = document.getElementById("supermatch-feedback");
+      if (fb) fb.style.display = "none";
+
+      supermatchSheetIndex = 0;
+      renderSupermatchMosaic();
+      bindSupermatchSwipeEvents();
+      showScreen("screen-supermatch");
+    }
+
+    function getSupermatchSheets(candidates) {
+      const sheets = [];
+      for (let i = 0; i < candidates.length; i += 4) {
+        sheets.push(candidates.slice(i, i + 4));
+      }
+      return sheets;
+    }
+
+    function renderSupermatchMosaic() {
+      const actor = getActiveProfile();
+      const gridEl = document.getElementById("supermatch-grid-4");
+      const counterEl = document.getElementById("supermatch-page-counter");
+      const prevBtn = document.getElementById("btn-sm-prev");
+      const nextBtn = document.getElementById("btn-sm-next");
+      if (!actor || !gridEl) return;
+
+      const candidates = getSupermatchCandidatesFor(actor);
+      if (candidates.length === 0) {
+        if (counterEl) counterEl.textContent = "0/0";
+        if (prevBtn) prevBtn.disabled = true;
+        if (nextBtn) nextBtn.disabled = true;
+        gridEl.innerHTML = `<div class="notice" style="grid-column: 1 / -1;">No hay perfiles compatibles apuntad@s a Supermatch ahora mismo.</div>`;
+        return;
+      }
+
+      const sheets = getSupermatchSheets(candidates);
+      if (supermatchSheetIndex >= sheets.length) supermatchSheetIndex = 0;
+      if (supermatchSheetIndex < 0) supermatchSheetIndex = sheets.length - 1;
+
+      const currentSheet = sheets[supermatchSheetIndex] || [];
+      if (counterEl) counterEl.textContent = `${supermatchSheetIndex + 1}/${sheets.length}`;
+      if (prevBtn) prevBtn.disabled = sheets.length <= 1;
+      if (nextBtn) nextBtn.disabled = sheets.length <= 1;
+
+      gridEl.innerHTML = currentSheet.map(cand => `
+        <div class="supermatch-tile" onclick="openSupermatchDetail('${cand.id}')">
+          <img src="${cand.photo}" alt="${escapeHtml(cand.name)}" />
+          <div class="supermatch-name-overlay">${escapeHtml(cand.name)}</div>
+        </div>
+      `).join("");
+    }
+
+    function animateSupermatchSheetChange(direction, updateFn) {
+      const stage = document.getElementById("supermatch-deck-stage");
+      if (!stage) {
+        updateFn();
+        return;
+      }
+      const outX = direction === "next" ? -28 : 28;
+      const inX = direction === "next" ? 28 : -28;
+      stage.style.transform = `translateX(${outX}px)`;
+      stage.style.opacity = "0.15";
+      setTimeout(() => {
+        updateFn();
+        stage.style.transition = "none";
+        stage.style.transform = `translateX(${inX}px)`;
+        stage.style.opacity = "0.15";
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            stage.style.transition = "transform 0.22s ease, opacity 0.22s ease";
+            stage.style.transform = "translateX(0)";
+            stage.style.opacity = "1";
+          });
+        });
+      }, 130);
+    }
+
+    function nextSupermatchSheet() {
+      const actor = getActiveProfile();
+      if (!actor) return;
+      const sheets = getSupermatchSheets(getSupermatchCandidatesFor(actor));
+      if (sheets.length <= 1) return;
+      animateSupermatchSheetChange("next", () => {
+        supermatchSheetIndex = (supermatchSheetIndex + 1) % sheets.length;
+        renderSupermatchMosaic();
+      });
+    }
+
+    function prevSupermatchSheet() {
+      const actor = getActiveProfile();
+      if (!actor) return;
+      const sheets = getSupermatchSheets(getSupermatchCandidatesFor(actor));
+      if (sheets.length <= 1) return;
+      animateSupermatchSheetChange("prev", () => {
+        supermatchSheetIndex = (supermatchSheetIndex - 1 + sheets.length) % sheets.length;
+        renderSupermatchMosaic();
+      });
+    }
+
+    function bindSupermatchSwipeEvents() {
+      const stage = document.getElementById("supermatch-deck-stage");
+      if (!stage || stage.dataset.swipeBound === "1") return;
+      stage.dataset.swipeBound = "1";
+
+      stage.addEventListener("touchstart", e => {
+        if (!e.touches || e.touches.length === 0) return;
+        supermatchTouchStartX = e.touches[0].clientX;
+        supermatchTouchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      stage.addEventListener("touchend", e => {
+        if (!e.changedTouches || e.changedTouches.length === 0) return;
+        const dx = e.changedTouches[0].clientX - supermatchTouchStartX;
+        const dy = e.changedTouches[0].clientY - supermatchTouchStartY;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+          if (dx < 0) nextSupermatchSheet();
+          else prevSupermatchSheet();
+        }
+      }, { passive: true });
+    }
+
+    function openSupermatchDetail(targetUserId) {
+      if (!ensurePartyGamesEnabledOrAlert("ver perfiles de Supermatch")) return;
+      const actor = getActiveProfile();
+      const target = getUserById(targetUserId);
+      if (!actor || !target) return;
+
+      currentSupermatchDetailUserId = target.id;
+      const titleEl = document.getElementById("sm-detail-title");
+      const bodyEl = document.getElementById("sm-detail-body");
+      if (titleEl) titleEl.textContent = target.name;
+
+      const sentList = getSentSupermatchesFrom(actor.id);
+      const remaining = Math.max(0, MAX_SUPERMATCHES_PER_USER - sentList.length);
+      const alreadySent = hasSentSupermatchTo(actor.id, target.id);
+      const mutual = alreadySent && isMutualSupermatch(actor.id, target.id);
+
+      let actionHtml = "";
+      if (mutual) {
+        actionHtml = `
+          <div class="picker-badge done" style="font-size:0.86rem; padding:7px 12px;">⚡🔥 ¡SUPERMATCH MUTUO!</div>
+          <p style="font-size:0.82rem; color:#fbcfe8;">Amb@s os habéis marcado como Supermatch esta noche.</p>
+        `;
+      } else if (alreadySent) {
+        actionHtml = `
+          <div class="picker-badge done" style="font-size:0.86rem; padding:7px 12px;">⚡ Supermatch enviado (no se puede quitar)</div>
+          <div style="font-size:0.82rem; color:var(--muted);">Te quedan ${remaining}/${MAX_SUPERMATCHES_PER_USER} Supermatches disponibles.</div>
+        `;
+      } else if (remaining <= 0) {
+        actionHtml = `
+          <div class="notice" style="width:100%;">Ya has usado tus ${MAX_SUPERMATCHES_PER_USER} Supermatches disponibles.</div>
+        `;
+      } else {
+        actionHtml = `
+          <button type="button" class="btn btn-supermatch-cta" onclick="sendSupermatchFromDetail('${target.id}')">⚡ SUPERMATCH</button>
+          <div style="font-size:0.82rem; color:var(--muted);">Te quedan ${remaining}/${MAX_SUPERMATCHES_PER_USER} Supermatches (una vez puesto no se puede quitar).</div>
+        `;
+      }
+
+      if (bodyEl) {
+        bodyEl.innerHTML = `
+          <div class="supermatch-zoom-img-wrap">
+            <img src="${target.photo}" alt="${escapeHtml(target.name)}" />
+          </div>
+          <div style="font-size:1.2rem; font-weight:900; color:var(--text);">${escapeHtml(target.name)}</div>
+          <div class="manage-meta">${genderLabel(target.gender)} · Le va: ${prefLabel(target.pref)}</div>
+          ${actionHtml}
+        `;
+      }
+
+      showScreen("screen-supermatch-detail");
+    }
+
+    function backToSupermatchMosaic() {
+      currentSupermatchDetailUserId = null;
+      renderSupermatchMosaic();
+      showScreen("screen-supermatch");
+    }
+
+    function sendSupermatchFromDetail(targetUserId) {
+      if (!ensurePartyGamesEnabledOrAlert("enviar Supermatch")) return;
+      ensureSupermatchState();
+      const actor = getActiveProfile();
+      const target = getUserById(targetUserId);
+      if (!actor || !target || target.id === actor.id) return;
+
+      const sentList = getSentSupermatchesFrom(actor.id);
+      if (sentList.length >= MAX_SUPERMATCHES_PER_USER) {
+        alert(`Ya has alcanzado el límite de ${MAX_SUPERMATCHES_PER_USER} Supermatches.`);
+        openSupermatchDetail(target.id);
+        return;
+      }
+
+      if (hasSentSupermatchTo(actor.id, target.id)) {
+        openSupermatchDetail(target.id);
+        return;
+      }
+
+      db.supermatches.push({
+        id: "sm_" + actor.id + "_" + target.id + "_" + Date.now(),
+        fromId: actor.id,
+        toId: target.id,
+        createdAt: new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })
+      });
+
+      safePersistLocalDB(true);
+      syncToCloud("room_update");
+      refreshHomeStatus();
+
+      const mutualNow = isMutualSupermatch(actor.id, target.id);
+      openSupermatchDetail(target.id);
+
+      if (mutualNow) {
+        showMutualSupermatchModal(actor, target);
+      }
+    }
+
+    function showMutualSupermatchModal(userA, userB) {
+      const modal = document.getElementById("mutual-supermatch-modal");
+      const textEl = document.getElementById("mutual-supermatch-text");
+      const avatarsEl = document.getElementById("mutual-supermatch-avatars");
+      if (!modal || !textEl || !avatarsEl) return;
+
+      textEl.innerHTML = `<strong>${escapeHtml(userA.name)}</strong> y <strong>${escapeHtml(userB.name)}</strong> os habéis dado Supermatch mutuamente.`;
+      avatarsEl.innerHTML = `
+        <img src="${userA.photo}" class="mutual-avatar" alt="${escapeHtml(userA.name)}" />
+        <span style="font-size:1.6rem;">⚡</span>
+        <img src="${userB.photo}" class="mutual-avatar" alt="${escapeHtml(userB.name)}" />
+      `;
+      modal.classList.add("show");
+    }
+
+    function closeMutualSupermatchModal() {
+      const modal = document.getElementById("mutual-supermatch-modal");
+      if (modal) modal.classList.remove("show");
+    }
+
+    function openSupermatchReceivedScreen() {
+      if (!ensurePartyGamesEnabledOrAlert("ver Supermatches recibidos")) return;
+      if (!ensureDeviceProfileOrAlert("ver quién te dio Supermatch")) return;
+      ensureSupermatchState();
+      const actor = getActiveProfile();
+      if (!actor) return;
+
+      if (!hasActiveProfileReceivedSupermatch()) {
+        alert("Aún no has recibido ningún Supermatch con este perfil.");
+        refreshHomeStatus();
+        return;
+      }
+
+      const subEl = document.getElementById("sm-received-sub");
+      const listEl = document.getElementById("sm-received-list");
+      const incoming = (db.supermatches || []).filter(m => m.toId === actor.id);
+
+      if (subEl) {
+        subEl.textContent = `${actor.name}: has recibido ${incoming.length} ${incoming.length === 1 ? "Supermatch" : "Supermatches"}.`;
+      }
+
+      if (!listEl) return;
+      if (incoming.length === 0) {
+        listEl.innerHTML = `<p>Todavía nadie te ha dado Supermatch.</p>`;
+      } else {
+        listEl.innerHTML = incoming.map(m => {
+          const sender = getUserById(m.fromId);
+          const senderName = sender ? sender.name : "Perfil eliminado";
+          const mutual = sender ? isMutualSupermatch(actor.id, sender.id) : false;
+          return `
+            <div class="supermatch-list-item">
+              <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                ${sender?.photo ? `<img src="${sender.photo}" class="rank-avatar" alt="${escapeHtml(senderName)}" />` : ""}
+                <div style="min-width:0;">
+                  <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(senderName)}</div>
+                  <div class="manage-meta">${m.createdAt ? `Hora: ${escapeHtml(m.createdAt)}` : "Te dio Supermatch"}</div>
+                </div>
+              </div>
+              <span class="picker-badge ${mutual ? "done" : ""}">${mutual ? "⚡🔥 Mutuo" : "⚡ Recibido"}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      showScreen("screen-supermatch-received");
+    }
+
+    function openSupermatchMatchesScreen() {
+      if (!ensurePartyGamesEnabledOrAlert("ver tus Supermatches")) return;
+      if (!ensureDeviceProfileOrAlert("ver tus Supermatches")) return;
+      ensureSupermatchState();
+      const actor = getActiveProfile();
+      if (!actor) return;
+
+      const subEl = document.getElementById("sm-matches-sub");
+      const listEl = document.getElementById("sm-matches-list");
+      const sent = getSentSupermatchesFrom(actor.id);
+
+      if (subEl) {
+        subEl.textContent = `${actor.name}: has usado ${sent.length}/${MAX_SUPERMATCHES_PER_USER} Supermatches (no se pueden quitar).`;
+      }
+
+      if (!listEl) return;
+      if (sent.length === 0) {
+        listEl.innerHTML = `<p>Aún no has enviado ningún Supermatch.</p>`;
+      } else {
+        listEl.innerHTML = sent.map(m => {
+          const target = getUserById(m.toId);
+          const targetName = target ? target.name : "Perfil eliminado";
+          const mutual = target ? isMutualSupermatch(actor.id, target.id) : false;
+          return `
+            <div class="supermatch-list-item">
+              <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                ${target?.photo ? `<img src="${target.photo}" class="rank-avatar" alt="${escapeHtml(targetName)}" />` : ""}
+                <div style="min-width:0;">
+                  <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(targetName)}</div>
+                  <div class="manage-meta">${m.createdAt ? `Enviado a las ${escapeHtml(m.createdAt)}` : "Supermatch enviado"}</div>
+                </div>
+              </div>
+              <span class="picker-badge ${mutual ? "done" : ""}">${mutual ? "⚡🔥 ¡MUTUO!" : "⚡ Enviado"}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      showScreen("screen-supermatch-matches");
+    }
+
+    function resetSupermatchesFromAdmin() {
+      ensureSupermatchState();
+      if (!confirm("¿Borrar todos los Supermatches enviados en la fiesta?")) return;
+      db.supermatches = [];
+      safePersistLocalDB(true);
+      syncToCloud("room_update");
+      renderAdminDashboard();
+      refreshHomeStatus();
+      alert("Supermatches reseteados.");
+    }
+
+    function getSentChupitoCount(playerId) {
+      ensureChupitoState();
+      return db.chupitoRequests.filter(r => r.fromId === playerId).length;
+    }
+
+    function getRemainingChupitoCount(playerId) {
+      return Math.max(0, MAX_CHUPITO_REQUESTS - getSentChupitoCount(playerId));
+    }
+
+    function hasSentChupitoTo(fromId, toId) {
+      ensureChupitoState();
+      return db.chupitoRequests.some(r => r.fromId === fromId && r.toId === toId);
+    }
+
+    function getChupitoCandidatesFor(player) {
+      if (!player) return [];
+      return db.users.filter(u => {
+        if (u.id === player.id) return false;
+        if (!u.optInBarra) return false;
+        if (player.pref === "T") return true;
+        return u.gender === player.pref;
+      });
+    }
+
+    function openChupitoScreen() {
+      if (!ensurePartyGamesEnabledOrAlert("entrar en A la barra")) return;
+      if (!ensureDeviceProfileOrAlert("pedir chupito")) return;
+      ensureChupitoState();
+      const active = getActiveProfile();
+      if (!active) {
+        alert("Primero crea tu perfil.");
+        return;
+      }
+      if (!active.optInBarra) {
+        alert("Marca el tick de «2. A la barra..........» en tu perfil para poder participar.");
+        return;
+      }
+
+      document.getElementById("chupito-result-area").innerHTML = "";
+      renderChupitoScreen();
+      showScreen("screen-chupito");
+    }
+
+    function renderChupitoScreen() {
+      ensureChupitoState();
+      const actor = getActiveProfile();
+      const badge = document.getElementById("chupito-quota-badge");
+      const summary = document.getElementById("chupito-pool-summary");
+      const listEl = document.getElementById("chupito-candidates-list");
+
+      if (!actor) {
+        badge.textContent = "Crea un perfil para enviar peticiones.";
+        summary.textContent = "";
+        listEl.innerHTML = "";
+        return;
+      }
+
+      const remaining = getRemainingChupitoCount(actor.id);
+      const sentCount = getSentChupitoCount(actor.id);
+      badge.textContent = `${actor.name}: te quedan ${remaining} de ${MAX_CHUPITO_REQUESTS} peticiones (${sentCount} enviadas).`;
+
+      const candidates = getChupitoCandidatesFor(actor);
+      summary.textContent = `Perfiles activos compatibles apuntad@s a la barra: ${candidates.length}.`;
+
+      if (candidates.length === 0) {
+        listEl.innerHTML = `<div class="notice">No hay perfiles compatibles apuntad@s a la barra ahora mismo.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = candidates.map(cand => {
+        const alreadySent = hasSentChupitoTo(actor.id, cand.id);
+        const disabled = alreadySent || remaining <= 0;
+        const btnLabel = alreadySent
+          ? "Enviada ✓"
+          : (remaining <= 0 ? "Sin peticiones" : "🥃 Pedir chupito");
+
+        return `
+          <div class="manage-item">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+              <img src="${cand.photo}" class="rank-avatar" alt="${escapeHtml(cand.name)}" />
+              <div style="min-width:0;">
+                <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cand.name)}</div>
+                <div class="manage-meta">${genderLabel(cand.gender)} · Le va: ${prefLabel(cand.pref)}</div>
+              </div>
+            </div>
+            <button type="button" class="btn-mini-edit" style="${alreadySent ? "background:rgba(46,196,182,0.18);color:#72efdd;border-color:rgba(46,196,182,0.45);" : ""}" ${disabled ? "disabled" : ""} onclick="sendChupitoRequestTo('${cand.id}')">${btnLabel}</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function sendChupitoRequestTo(targetUserId) {
+      if (!ensurePartyGamesEnabledOrAlert("enviar peticiones")) return;
+      ensureChupitoState();
+      const actor = getActiveProfile();
+      const resArea = document.getElementById("chupito-result-area");
+      if (!actor) return;
+
+      const remaining = getRemainingChupitoCount(actor.id);
+      if (remaining <= 0) {
+        alert(`Ya has alcanzado el límite de ${MAX_CHUPITO_REQUESTS} peticiones de chupito.`);
+        renderChupitoScreen();
+        return;
+      }
+
+      if (hasSentChupitoTo(actor.id, targetUserId)) {
+        alert("Ya le has enviado una petición de chupito a este perfil.");
+        renderChupitoScreen();
+        return;
+      }
+
+      const target = db.users.find(u => u.id === targetUserId);
+      if (!target) return;
+
+      const newReq = {
+        id: "req_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        fromId: actor.id,
+        toId: target.id,
+        status: "pending",
+        createdAt: new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }),
+        acceptedAt: ""
+      };
+
+      db.chupitoRequests.push(newReq);
+      safePersistLocalDB(true);
+      syncToCloud("room_update");
+      renderChupitoScreen();
+      refreshHomeStatus();
+
+      const leftNow = getRemainingChupitoCount(actor.id);
+      resArea.innerHTML = `
+        <div class="matched-card">
+          <div style="font-size:0.82rem; font-weight:800; color:#72efdd; text-transform:uppercase; letter-spacing:0.4px;">Petición enviada ✓</div>
+          <img src="${target.photo}" alt="${escapeHtml(target.name)}" />
+          <div style="font-size:1.15rem; font-weight:800;">${escapeHtml(target.name)}</div>
+          <div style="font-size:0.84rem; color:var(--muted);">Te quedan <strong>${leftNow}</strong> de ${MAX_CHUPITO_REQUESTS} peticiones.</div>
+        </div>
+      `;
+    }
+
+    function refreshChupitoResultAreaIfDeleted() {
+      const resArea = document.getElementById("chupito-result-area");
+      if (!resArea || !resArea.innerHTML.trim()) return;
+      const actor = getActiveProfile();
+      if (!actor || !db.users.some(u => u.id === actor.id)) {
+        resArea.innerHTML = "";
+      }
+    }
+
+    function openPeticionesScreen() {
+      if (!ensurePartyGamesEnabledOrAlert("ver peticiones")) return;
+      if (!ensureDeviceProfileOrAlert("ver peticiones")) return;
+      ensureChupitoState();
+      const active = getActiveProfile();
+      if (!active) {
+        alert("Primero crea tu perfil.");
+        return;
+      }
+      if (!hasActiveProfileParticipatedInPeticiones()) {
+        alert("Solo puedes ver peticiones si el perfil activo ha enviado o recibido alguna invitación.");
+        refreshHomeStatus();
+        return;
+      }
+      renderPeticionesView();
+      showScreen("screen-peticiones");
+    }
+
+    function renderPeticionesView() {
+      ensureChupitoState();
+      const actor = getActiveProfile();
+      const summaryEl = document.getElementById("pet-quota-summary");
+      const outEl = document.getElementById("pet-outgoing-list");
+      const inEl = document.getElementById("pet-incoming-list");
+
+      if (!actor) {
+        summaryEl.textContent = "Crea un perfil para gestionar tus peticiones.";
+        outEl.innerHTML = "";
+        inEl.innerHTML = "";
+        return;
+      }
+
+      const sentCount = getSentChupitoCount(actor.id);
+      const remaining = getRemainingChupitoCount(actor.id);
+      summaryEl.innerHTML = `Perfil activo: <strong>${escapeHtml(actor.name)}</strong> · Emitidas: <strong>${sentCount}/${MAX_CHUPITO_REQUESTS}</strong> · Restantes: <strong>${remaining}</strong>.`;
+
+      const outgoing = db.chupitoRequests.filter(r => r.fromId === actor.id);
+      if (outgoing.length === 0) {
+        outEl.innerHTML = `<p style="font-size:0.86rem;">Aún no has emitido ninguna petición.</p>`;
+      } else {
+        outEl.innerHTML = outgoing.map(r => {
+          const dest = db.users.find(u => u.id === r.toId);
+          const destName = dest ? dest.name : "Perfil eliminado";
+          const isAcc = r.status === "accepted";
+          return `
+            <div class="pet-card">
+              <div>
+                <span class="pet-dir-out">Mía → ${escapeHtml(destName)}</span>
+                <div style="font-weight:700; font-size:0.92rem;">Chupito para ${escapeHtml(destName)}</div>
+                <div class="manage-meta">${r.createdAt ? `Enviada: ${escapeHtml(r.createdAt)}` : ""}${isAcc && r.acceptedAt ? ` · Aceptada: ${escapeHtml(r.acceptedAt)}` : ""}</div>
+              </div>
+              <span class="picker-badge ${isAcc ? "done" : ""}">${isAcc ? "Aceptada ✓" : "Pendiente"}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const incoming = db.chupitoRequests.filter(r => r.toId === actor.id);
+      if (incoming.length === 0) {
+        inEl.innerHTML = `<p style="font-size:0.86rem;">Aún no has recibido ninguna petición.</p>`;
+      } else {
+        inEl.innerHTML = incoming.map(r => {
+          const sender = db.users.find(u => u.id === r.fromId);
+          const senderName = sender ? sender.name : "Perfil eliminado";
+          const isAcc = r.status === "accepted";
+          return `
+            <div class="pet-card">
+              <div>
+                <span class="pet-dir-in">${escapeHtml(senderName)} → Mía</span>
+                <div style="font-weight:700; font-size:0.92rem;">${escapeHtml(senderName)} te pide un chupito</div>
+                <div class="manage-meta">${r.createdAt ? `Recibida: ${escapeHtml(r.createdAt)}` : ""}${isAcc && r.acceptedAt ? ` · Aceptada: ${escapeHtml(r.acceptedAt)}` : ""}</div>
+              </div>
+              ${isAcc
+                ? `<span class="picker-badge done">Aceptada ✓</span>`
+                : `<button type="button" class="btn-mini-edit" onclick="acceptChupitoRequest('${r.id}')">Aceptar</button>`
+              }
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    function acceptChupitoRequest(reqId) {
+      if (!ensurePartyGamesEnabledOrAlert("aceptar peticiones")) return;
+      ensureChupitoState();
+      const req = db.chupitoRequests.find(r => r.id === reqId);
+      if (!req) return;
+      req.status = "accepted";
+      req.acceptedAt = new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+      safePersistLocalDB(true);
+      syncToCloud("room_update");
+      renderPeticionesView();
+      refreshHomeStatus();
+    }
+
+    function resetChupitosFromAdmin() {
+      ensureChupitoState();
+      if (!confirm("¿Resetear la dinámica «A la barra..........» y devolver las 5 peticiones a tod@s l@s inscrit@s?")) return;
+      db.chupitoRequests = [];
+      safePersistLocalDB(true);
+      syncToCloud("room_update");
+      renderAdminDashboard();
+      if (document.getElementById("screen-chupito")?.classList.contains("active")) {
+        renderChupitoScreen();
+      }
+      if (document.getElementById("screen-peticiones")?.classList.contains("active")) {
+        renderPeticionesView();
+      }
+      refreshHomeStatus();
+      alert("Dinámica «A la barra..........» reseteada: tod@s tienen de nuevo 5 peticiones.");
+    }
+
+    syncAdminLockButton();
+    checkAndHandleCycleExpiration();
+    refreshHomeStatus();
+    initCloudSync();
+  </script>
+</body>
+</html>
